@@ -1,8 +1,8 @@
 // Stock Lab Flux : garde l'appli en cache pour qu'elle s'ouvre vite.
 // Les données du marché ne sont jamais mises en cache : elles viennent toujours en direct.
-const V='stocklab-flux-v3';
+const V='stocklab-flux-v4';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
-const LIBS=['unpkg.com','fonts.googleapis.com','fonts.gstatic.com'];
+const LIBS=['unpkg.com','fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{
@@ -15,6 +15,8 @@ self.addEventListener('fetch',e=>{
 
 // Notifications du robot Stock Lab (même quand l'appli est fermée)
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){d={title:'Stock Lab',body:e.data?e.data.text():''}}
+  if(!d.title&&d.data&&d.data.title)d=d.data;
+  if(d.notification){const n=d.notification,x=d.data||{};d={title:n.title,body:n.body,tag:n.tag||x.tag,url:x.url||(d.fcmOptions&&d.fcmOptions.link)}}
   e.waitUntil(self.registration.showNotification(d.title||'Stock Lab',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url||'./'},vibrate:[200,100,200],tag:d.tag||undefined}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const u=new URL(e.notification.data&&e.notification.data.url||'./',self.registration.scope).href;
   e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.url.startsWith(self.registration.scope)&&'focus'in c)return c.focus()}return clients.openWindow(u)}))});
