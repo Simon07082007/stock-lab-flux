@@ -910,7 +910,7 @@ function collectLines(){const L=[];for(const coin in C.draw)for(const d of C.dra
   L.push({id:`${coin}-${d.k}-${(+d.p1).toPrecision(8)}-${d.t1||0}-${d.p2||0}`,s:coin,k:d.k,p1:d.p1,t1:d.t1||0,p2:d.p2??d.p1,t2:d.t2||0})}return L}
 async function raSync(){if(!C.gh.tok||raBusy)return;raBusy=true;
   try{const f=await ghGet('robot/alertes.json');const cfg=f?f.obj:{};
-    if(!cfg.vapidPublic&&C.vapid?.pub)cfg.vapidPublic=C.vapid.pub;
+    if((!cfg.vapidPublic||C.vapid?.force)&&C.vapid?.pub){cfg.vapidPublic=C.vapid.pub;if(C.vapid.force){cfg.subs=[];delete C.vapid.force;save()}}
     cfg.site='https://'+C.gh.repo.split('/')[0].toLowerCase()+'.github.io';cfg.app=location.href.split('#')[0];
     cfg.subs=(cfg.subs||[]).filter(x=>!C.sub||x.endpoint!==C.sub.endpoint);if(C.sub)cfg.subs.push(C.sub);
     cfg.alerts=C.ra.alerts;cfg.lines=C.ra.lines?collectLines():[];cfg.updated=Date.now();
@@ -932,13 +932,13 @@ async function raEnable(){if(!pushOK()){raMsg='Les notifications 24 h/24 marchen
     if(sub){const k=sub.options&&sub.options.applicationServerKey?b64u(sub.options.applicationServerKey):'';if(k&&k!==C.vapid.pub){await sub.unsubscribe();sub=null}}
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(C.vapid.pub)});
     C.sub=sub.toJSON();save();raMsg='Notifications activées sur cet appareil ✓';renderRA();await raSync()}
-  catch(e){raMsg='Activation impossible sur cet appareil : '+e.message+(/push service/i.test(e.message)?' (le service de notifications de ce navigateur ne répond pas : fais l\'étape 3, puis active les notifications sur ton téléphone)':'');renderRA();if(C.vapid&&C.vapid.pub)raSync()}}
+  catch(e){if(C.vapid&&C.vapid.pub)await raSync();raMsg='Activation impossible sur cet appareil : '+e.message+(/push service/i.test(e.message)?' (le service de notifications de ce navigateur ne répond pas : fais l\'étape 3 si elle apparaît, puis active les notifications sur ton téléphone)':'');renderRA()}}
 async function raRun(){try{await gh('/actions/workflows/robot.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main'})});raMsg='Robot lancé : la vérification arrive d\'ici 1 à 2 minutes.'}catch(e){raMsg='Lancement impossible : '+e.message}renderRA()}
 function renderRA(){const ok1=!!C.gh.tok,ok2=!!C.sub,needKey=C.vapid&&C.vapid.priv&&!C.vapid.shown;
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'à l\'instant':m<60?`il y a ${m} min`:`il y a ${Math.round(m/60)} h`};
   $('raSetup').innerHTML=(pushOK()?'':'<p class="sub">Ouvre l\'appli depuis son adresse en ligne (github.io) pour activer les notifications 24 h/24.</p>')+
    `<div class="step"><span class="num ${ok1?'ok':''}">${ok1?'✓':'1'}</span><div><p><b>Connecter ton GitHub</b> ${ok1?'<span class="mut">· connecté à '+esc(C.gh.repo)+'</span>':''}</p>${ok1?'<div class="row2"><button class="btn" id="raQr" type="button">Connecter mon téléphone (QR code)</button><button class="btn2" id="raDisc" type="button">Changer de clé</button></div><div id="raQrBox"></div>':`<div class="row2"><input id="raTok" type="password" placeholder="Clé GitHub (github_pat_…)" autocomplete="off"><input id="raRepo" value="${esc(C.gh.repo)}" aria-label="Dépôt"><button class="btn" id="raCon" type="button">Connecter</button></div>`}</div></div>`+
-   `<div class="step"><span class="num ${ok2?'ok':''}">${ok2?'✓':'2'}</span><div><p><b>Activer les notifications Stock Lab</b> ${ok2?'<span class="mut">· activées sur cet appareil</span>':''}</p><button class="${ok2?'btn2':'btn'}" id="raEn" type="button">${ok2?'Réactiver':'Activer les notifications'}</button></div></div>`+
+   `<div class="step"><span class="num ${ok2?'ok':''}">${ok2?'✓':'2'}</span><div><p><b>Activer les notifications Stock Lab</b> ${ok2?'<span class="mut">· activées sur cet appareil</span>':''}</p><div class="row2"><button class="${ok2?'btn2':'btn'}" id="raEn" type="button">${ok2?'Réactiver':'Activer les notifications'}</button><button class="btn2" id="raNew" type="button">Créer une nouvelle clé secrète</button></div></div></div>`+
    (needKey?`<div class="step"><span class="num">3</span><div><p><b>Donner la clé secrète au robot</b> (une seule fois). Sur GitHub : Settings → Secrets and variables → Actions → New repository secret. Nom : <b>VAPID_PRIVATE</b>, valeur :</p><div id="raKey">${esc(C.vapid.priv)}</div><div class="row2" style="margin-top:8px"><button class="btn2" id="raCopy" type="button">Copier la clé</button><button class="btn" id="raDone" type="button">C'est fait</button></div></div></div>`:'')+
    (ok1&&ok2&&!needKey?`<div class="row2"><button class="btn2" id="raRun" type="button">Lancer une vérification maintenant</button><button class="btn2" id="raRef" type="button">Actualiser l'état du robot</button></div>`:'');
   const L=C.ra.alerts,lines=C.ra.lines?collectLines():[];
@@ -947,6 +947,10 @@ function renderRA(){const ok1=!!C.gh.tok,ok2=!!C.sub,needKey=C.vapid&&C.vapid.pr
   $('raStatus').innerHTML=esc(raMsg)+(raState?` · Robot : dernier rapport ${ago(raState.lastWrite||raState.last)}${raState.err?' · <b class="dn">'+esc(raState.err)+'</b>':''}`:(ok1?' · Le robot n\'a pas encore tourné.':''));
   $('raLines').checked=!!C.ra.lines;
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('raNew',async()=>{try{const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+    C.vapid={pub:b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv:(await crypto.subtle.exportKey('jwk',kp.privateKey)).d,shown:false,force:true};C.sub=null;
+    try{const reg=await navigator.serviceWorker.ready;const old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe()}catch(e){}
+    save();await raSync();raMsg='Nouvelle clé créée : copie-la dans le secret VAPID_PRIVATE (étape 3), puis réactive les notifications sur tes appareils.';renderRA()}catch(e){raMsg='Création impossible : '+e.message;renderRA()}});
   on('raCon',raConnect);on('raEn',raEnable);on('raRun',raRun);on('raRef',raPull);
   on('raDisc',()=>{C.gh.tok='';save();renderRA()});
   on('raQr',()=>{const box=$('raQrBox');if(box.innerHTML){box.innerHTML='';return}
