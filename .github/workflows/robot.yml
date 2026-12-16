@@ -1,0 +1,36 @@
+name: Robot Stock Lab
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: robot
+  cancel-in-progress: false
+jobs:
+  surveiller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Préparer
+        run: |
+          npm install web-push@3.6.7 --no-save --no-audit --no-fund
+          git fetch origin robot-etat --depth=1 && git show origin/robot-etat:etat.json > robot/etat.json || echo "Première exécution"
+      - name: Surveiller les prix
+        if: hashFiles('robot/alertes.json') != ''
+        env:
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+        run: node robot/robot.js
+      - name: Enregistrer la mémoire du robot
+        run: |
+          [ -f robot/.changed ] || exit 0
+          git config user.name "robot-stock-lab"
+          git config user.email "robot@users.noreply.github.com"
+          if git rev-parse --verify origin/robot-etat >/dev/null 2>&1; then git worktree add -B robot-etat /tmp/etat origin/robot-etat; else git worktree add --orphan -b robot-etat /tmp/etat; fi
+          cp robot/etat.json /tmp/etat/etat.json
+          cd /tmp/etat && git add etat.json && (git commit -qm "Mémoire du robot" || exit 0) && git push -q origin robot-etat

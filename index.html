@@ -61,7 +61,7 @@ header{background:var(--pn);border-bottom:1px solid var(--ln)}
   <select id="coin" aria-label="Crypto analysée"></select>
   <div id="price">—</div>
   <div id="conn" class="mut"><span class="dot"></span>Connexion…</div>
-  <div class="r"><button id="bAcc">Se connecter</button><button id="bNotif">Notifications</button><button id="bSet">Réglages</button></div>
+  <div class="r"><button id="bNotif">Notifications</button><button id="bSet">Réglages</button></div>
 </div></header>
 
 <div class="wrap">
@@ -297,7 +297,7 @@ td.w{white-space:normal;min-width:260px}
 .ral button{background:none;color:var(--y);font-weight:600;min-height:36px}
 </style>
 <section class="card" id="raCard">
-  <h2>Compte et alertes 24 h/24 <small>connecte-toi avec Google : tes données sont les mêmes sur PC et téléphone, et le robot te prévient même appli fermée</small></h2>
+  <h2>Alertes 24 h/24 <small>le robot Stock Lab te prévient même quand l'appli est fermée</small></h2>
   <div id="raSetup" style="display:grid;gap:8px"></div>
   <form class="frm" id="raForm" style="margin:0">
     <label>Crypto<select id="raCoin"></select></label>
@@ -305,8 +305,7 @@ td.w{white-space:normal;min-width:260px}
     <label>Prix (USDT)<input id="raPx" type="number" min="0" step="any" inputmode="decimal" required></label>
     <button class="btn" type="submit">Ajouter le seuil</button>
   </form>
-  <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="raLines" style="width:20px;min-height:20px"> Me prévenir quand le prix traverse mes lignes horizontales et de tendance</label>
-  <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="raSig" style="width:20px;min-height:20px"> Le robot note les signaux de l'IA 24 h/24 dans le journal et me prévient</label>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="raLines" style="width:20px;min-height:20px"> Surveiller aussi mes lignes horizontales et de tendance tracées sur le graphique</label>
   <div id="raList"></div>
   <p class="sub" id="raStatus"></p>
 </section>
@@ -340,10 +339,6 @@ dialog label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 </div>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
 <script>
 {
 const BASE_COINS=[['BTC',250000,44800],['ETH',100000,1370],['SOL',25000,55],['XRP',25000,.74],['BNB',25000,560],['DOGE',25000,.045],['ADA',15000,.12],['TRX',15000,.2],['TON',10000,2],['AVAX',15000,5.5],['LINK',15000,9],['SUI',15000,1.5],['DOT',10000,2],['LTC',15000,50],['BCH',15000,250],['NEAR',10000,1.5],['APT',10000,3],['UNI',10000,4],['ATOM',10000,3],['HBAR',10000,.12],['ETC',10000,10],['FIL',10000,1.5],['ARB',10000,.2],['OP',10000,.4],['INJ',10000,8],['PEPE',15000,.000004],['SHIB',15000,.000007],['WIF',10000,.4]].map(([s,w,b])=>({s,w,b}));
@@ -357,7 +352,8 @@ const KEY='stocklab-flux-v1';
 let simple=false;
 let C={coin:'BTC',wh:{},up:70,dn:30,cc:'',ak:'',sig:[],draw:{},ctf:'15m',ind:{bb:false,rsi:true,macd:false,wh:true,walls:true,mine:true,lal:true}};
 try{Object.assign(C,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+let lastLinesSig='';const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}
+  try{if(C.gh&&C.gh.tok&&C.ra&&C.ra.lines&&typeof collectLines==='function'){const sig=JSON.stringify(collectLines().map(l=>l.id));if(sig!==lastLinesSig){if(lastLinesSig)raLater();lastLinesSig=sig}}}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dec=p=>p>=1000?2:p>=10?3:p>=1?4:p>=.01?5:p>=.0001?6:8;
@@ -593,14 +589,14 @@ function scoreCalc(){
 let warm=Date.now()+9e4;
 function verifySig(){const now=Date.now();
   if(!demo)for(const g of C.sig){if(g.done||g.chk||now-g.t<36e5)continue;g.chk=1;
-    rest(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t+36e5}&limit=1`).then(k=>{if(!k.length)return;const p=+k[0][4];g.done=1;g.after=p;g.r=(p/g.px-1)*100;g.ok=g.side==='buy'?g.r>0:g.r<0;delete g.chk;save();pushLater();renderSig()}).catch(()=>{delete g.chk})}
+    rest(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t+36e5}&limit=1`).then(k=>{if(!k.length)return;const p=+k[0][4];g.done=1;g.after=p;g.r=(p/g.px-1)*100;g.ok=g.side==='buy'?g.r>0:g.r<0;delete g.chk;save();renderSig()}).catch(()=>{delete g.chk})}
 }
 function sigCheck(){verifySig();
   if(!price||!trendReady||Date.now()<warm)return;const now=Date.now(),open=C.sig.find(g=>g.s===C.coin&&!g.done&&now-g.t<18e5);
   const raw=score>=C.up?'buy':score<=C.dn?'sell':null;
   if(raw){if(!sigHold||sigHold.side!==raw)sigHold={side:raw,t:now}}else sigHold=null;
   const side=sigHold&&now-sigHold.t>=6e4?sigHold.side:null;
-  if(side&&!open){C.sig.unshift({id:C.coin+'-'+now,t:now,s:C.coin,side,score,px:price,why:reasons.slice()});C.sig=C.sig.slice(0,300);save();pushLater();
+  if(side&&!open){C.sig.unshift({t:now,s:C.coin,side,score,px:price,why:reasons.slice()});C.sig=C.sig.slice(0,300);save();
     notify(`${C.coin} : signal ${side==='buy'?'acheteur':'vendeur'} (score ${score}) à ${fp(price)} $ · ${reasons[0]||''}`)}
 
   renderSig();
@@ -608,7 +604,7 @@ function sigCheck(){verifySig();
 function renderSig(){
   const d=C.sig.filter(g=>g.done),ok=d.filter(g=>g.ok).length;
   $('sigStats').innerHTML=[['Signaux',C.sig.length],['Vérifiés après 1 h',d.length],['Justes',d.length?Math.round(ok/d.length*100)+' %':'—']].map(([l,v])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b></div>`).join('');
-  $('sigT').innerHTML=C.sig.length?C.sig.slice(0,100).map(g=>`<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'?' <span class="mut">· robot</span>':''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${g.done?(g.ok?'up':'dn'):'mut'}">${g.done?`${pc(g.r)} · ${g.ok?'juste':'faux'}`:'en attente'}</td><td class="w">${esc(g.why.join(' ; '))}</td></tr>`).join(''):'<tr><td colspan="7" class="mut">Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.</td></tr>';
+  $('sigT').innerHTML=C.sig.length?C.sig.slice(0,100).map(g=>`<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${g.done?(g.ok?'up':'dn'):'mut'}">${g.done?`${pc(g.r)} · ${g.ok?'juste':'faux'}`:'en attente'}</td><td class="w">${esc(g.why.join(' ; '))}</td></tr>`).join(''):'<tr><td colspan="7" class="mut">Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.</td></tr>';
 }
 
 
@@ -706,18 +702,18 @@ function setTool(t){tool=t;meas=null;for(const b of $('tools').children)b.setAtt
 $('tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)};
 $('cols').innerHTML=COLS.map((c,i)=>`<button class="col" data-c="${c}" style="background:${c}" aria-pressed="${i===0}" aria-label="Couleur ${i+1}"></button>`).join('');
 $('cols').onclick=e=>{const c=e.target.dataset.c;if(!c)return;col=c;for(const b of $('cols').children)b.setAttribute('aria-pressed',b.dataset.c===c)};
-function undo(){const L=list();if(L.length){L.pop();touch('draw')}}
+function undo(){const L=list();if(L.length){L.pop();save()}}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target.tagName!=='INPUT'){e.preventDefault();undo()}});
-let armC=0;$('bClear').onclick=e=>{if(Date.now()>armC){armC=Date.now()+3000;e.target.textContent='Confirmer ?';setTimeout(()=>e.target.textContent='Tout effacer',3000);return}C.draw[key()]=[];touch('draw');e.target.textContent='Tout effacer'};
+let armC=0;$('bClear').onclick=e=>{if(Date.now()>armC){armC=Date.now()+3000;e.target.textContent='Confirmer ?';setTimeout(()=>e.target.textContent='Tout effacer',3000);return}C.draw[key()]=[];save();e.target.textContent='Tout effacer'};
 const pos=e=>{const r=$('draw').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 $('draw').addEventListener('pointerdown',e=>{if(!tool||!chart)return;const[x,y]=pos(e),t=x2t(x),p=y2p(y);
-  if(tool==='erase'){const i=hit(x,y);if(i>=0){list().splice(i,1);touch('draw')}return}
+  if(tool==='erase'){const i=hit(x,y);if(i>=0){list().splice(i,1);save()}return}
   meas=null;
-  if(tool==='hline'){if(p==null||!isFinite(p)){toast('Clique dans la zone des bougies pour placer la ligne.');return}list().push({k:'hline',p1:p,c:col});touch('draw');return}
+  if(tool==='hline'){if(p==null||!isFinite(p)){toast('Clique dans la zone des bougies pour placer la ligne.');return}list().push({k:'hline',p1:p,c:col});save();return}
   if(t==null||p==null)return;
   drag={k:tool,t1:t,p1:p,t2:t,p2:p,c:col};$('draw').setPointerCapture(e.pointerId)});
 $('draw').addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pos(e),t=x2t(x),p=y2p(y);if(t!=null&&p!=null){drag.t2=t;drag.p2=p}});
-$('draw').addEventListener('pointerup',()=>{if(!drag)return;if(drag.k==='measure'){meas=drag;drag=null;return}if(drag.t1!==drag.t2||drag.p1!==drag.p2){list().push(drag);touch('draw')}drag=null});
+$('draw').addEventListener('pointerup',()=>{if(!drag)return;if(drag.k==='measure'){meas=drag;drag=null;return}if(drag.t1!==drag.t2||drag.p1!==drag.p2){list().push(drag);save()}drag=null});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){drag=null;setTool('')}});
 $('chTfs').innerHTML=CTF.map(t=>`<button data-tf="${t[0]}" aria-pressed="${t[0]===C.ctf}">${t[1]}</button>`).join('');
 $('chTfs').onclick=e=>{const t=e.target.dataset.tf;if(!t)return;C.ctf=t;save();for(const b of $('chTfs').children)b.setAttribute('aria-pressed',b.dataset.tf===t);bars=[];loadBars(true)};
@@ -781,7 +777,7 @@ function updInd(){if(!chart||!bars.length||!bbU)return;const c=bars.map(b=>b.c),
   const e12=emaArr(c,12),e26=emaArr(c,26),md=c.map((_,i)=>e12[i]-e26[i]),sg=emaArr(md,9);
   const st=26;macdL.setData(md.slice(st).map((v,i)=>({time:T[i+st],value:v})));macdS.setData(sg.slice(st).map((v,i)=>({time:T[i+st],value:v})));
   macdH.setData(md.slice(st).map((v,i)=>({time:T[i+st],value:v-sg[i+st],color:v-sg[i+st]>=0?'#0ecb8188':'#f6465d88'})));}
-$('inds').onclick=e=>{const k=e.target.dataset.ind;if(!k)return;C.ind[k]=!C.ind[k];touch('set');if(k==='rsi'&&C.ind.rsi)C.ind.macd=false;if(k==='macd'&&C.ind.macd)C.ind.rsi=false;save();layout();updMarkers();updWalls()};
+$('inds').onclick=e=>{const k=e.target.dataset.ind;if(!k)return;C.ind[k]=!C.ind[k];if(k==='rsi'&&C.ind.rsi)C.ind.macd=false;if(k==='macd'&&C.ind.macd)C.ind.rsi=false;save();layout();updMarkers();updWalls()};
 
 /* ===== baleines, mes trades et murs sur le graphique ===== */
 const TKEY='stocklab-trader-v1';
@@ -857,12 +853,12 @@ const pxOf=s=>s===C.coin&&!demo?price:SC[s]?.p;
 function tBuy(s,usd,note){const S=loadS();usd=+usd;const p=pxOf(s);
   if(demo)return'Impossible en mode démo : les prix sont simulés.';if(!(usd>0))return'Indique un montant.';if(usd>S.cash+1e-9)return'Liquidités insuffisantes.';if(!p)return'Prix indisponible.';
   const fee=usd*S.fee/100,q=(usd-fee)/p,h=S.hold[s]||{q:0,c:0};h.q+=q;h.c+=usd;S.hold[s]=h;S.cash-=usd;
-  S.jr.unshift({t:Date.now(),src:'Flux',s,side:'Achat',q,p,fee,pnl:null,note});saveS(S);touch('trader');return null}
+  S.jr.unshift({t:Date.now(),src:'Flux',s,side:'Achat',q,p,fee,pnl:null,note});saveS(S);return null}
 function tSell(s,usd,note){const S=loadS(),h=S.hold[s],p=pxOf(s);
   if(demo)return'Impossible en mode démo : les prix sont simulés.';if(!h||h.q<=0)return'Tu ne possèdes pas de '+s+'.';if(!p)return'Prix indisponible.';
   const q=(usd==='all'||!(+usd>0))?h.q:Math.min(h.q,usd/p),g=q*p,fee=g*S.fee/100,cost=h.c*q/h.q,pnl=g-fee-cost;
   h.q-=q;h.c-=cost;if(h.q<1e-12||h.q*p<.01)delete S.hold[s];S.cash+=g-fee;
-  S.jr.unshift({t:Date.now(),src:'Flux',s,side:'Vente',q,p,fee,pnl,note});saveS(S);touch('trader');return null}
+  S.jr.unshift({t:Date.now(),src:'Flux',s,side:'Vente',q,p,fee,pnl,note});saveS(S);return null}
 function renderTrade(){const S=loadS();let eq=S.cash;
   const ps=Object.entries(S.hold);
   $('tPos').innerHTML=ps.length?ps.map(([s,h])=>{const p=pxOf(s);const v=p?h.q*p:null;if(v!=null)eq+=v;else eq+=h.c;const u=v!=null?v-h.c:null;
@@ -900,78 +896,66 @@ $('bRep').onclick=async e=>{const txt=`Rapport Stock Lab Flux du ${new Date().to
   try{await navigator.clipboard.writeText(txt);e.target.textContent='Copié !'}catch(err){e.target.textContent='Copie impossible'}setTimeout(()=>e.target.textContent='Copier le rapport',2000)};
 
 
-/* ===== Compte Google (Firebase) + alertes 24 h/24 ===== */
-const FB_CONFIG={apiKey:"AIzaSyDEX_WuqfSx8PyrDv9VgDFohxrTOWYi6hA",authDomain:"stock-lab-3c134.firebaseapp.com",projectId:"stock-lab-3c134",storageBucket:"stock-lab-3c134.firebasestorage.app",messagingSenderId:"426655646314",appId:"1:426655646314:web:085d02b87a40e792144013"};
-const FCM_VAPID='BM7Upf-FrqrkUwQnoD8Q7LLKyrJt2Rpi5CfOK8IyrYjvafHHsBN5OKpHvZQXzU1gY-o4z0h5fvaZiiA7RD52gj8';
-const WATCH=['BTC','ETH','SOL','XRP','BNB','DOGE','ADA','TRX','LINK','AVAX'];
-C.ra=Object.assign({alerts:[],lines:true,signals:true},C.ra||{});C.mod=C.mod||{};
-let fbUser=null,db=null,uref=null,raState=null,raMsg='',lastPush=0,pushT=0,unsub=[];
-function touch(sec){C.mod[sec]=Date.now();save();pushLater()}
-function pushLater(){clearTimeout(pushT);pushT=setTimeout(pushNow,2500)}
+/* ===== Alertes 24 h/24 : robot GitHub + notifications push ===== */
+C.ra=Object.assign({alerts:[],lines:true},C.ra||{});C.gh=Object.assign({tok:'',repo:'Simon07082007/stock-lab-flux'},C.gh||{});
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const pushOK=()=>'serviceWorker'in navigator&&'PushManager'in window&&location.protocol==='https:';
+async function gh(path,opt={}){const r=await fetch('https://api.github.com/repos/'+C.gh.repo+path,{...opt,headers:{Authorization:'Bearer '+C.gh.tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+  if(r.status===404)return null;if(!r.ok)throw new Error(r.status===401?'clé GitHub refusée':r.status===403?'droits insuffisants sur la clé GitHub':'GitHub '+r.status);return r.status===204?{}:r.json()}
+async function ghGet(file,ref){const d=await gh('/contents/'+file+(ref?'?ref='+ref:''));if(!d)return null;return{sha:d.sha,obj:JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g,'')))))}}
+async function ghPut(file,obj,sha,msg){return gh('/contents/'+file,{method:'PUT',body:JSON.stringify({message:msg,content:btoa(unescape(encodeURIComponent(JSON.stringify(obj,null,1)))),sha:sha||undefined})})}
+let raMsg='',raState=null,raBusy=false;
 function collectLines(){const L=[];for(const coin in C.draw)for(const d of C.draw[coin]){if(d.k!=='hline'&&d.k!=='line')continue;
-  L.push({id:`${coin}-${d.k}-${(+d.p1).toPrecision(8)}-${d.t1||0}-${d.p2||0}`,s:coin,k:d.k,p1:+d.p1,t1:d.t1||0,p2:+(d.p2??d.p1),t2:d.t2||0})}return L}
-const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='side'||k==='chk'?undefined:v));
-function snapData(){return clean({draw:C.draw,sig:C.sig.slice(0,300),ra:C.ra,settings:{up:C.up,dn:C.dn,wh:C.wh,ind:C.ind,ctf:C.ctf,per:C.per,cmode:C.cmode},trader:loadS(),mod:C.mod})}
-async function pushNow(){if(!uref)return;try{lastPush=Date.now();
-  await uref.set({data:snapData(),lines:C.ra.lines?collectLines():[],watch:WATCH,updated:lastPush,app:location.href.split('#')[0],email:fbUser.email||''},{merge:true})}catch(e){raMsg='Synchronisation impossible : '+e.message;renderRA()}}
-function mergeSig(list,src){let ch=false;for(const g of list||[]){const id=g.id||`${g.s}-${g.t}`;const l=C.sig.find(x=>(x.id||`${x.s}-${x.t}`)===id);
-  if(!l){C.sig.push(Object.assign({},g,{id,src:g.src||src}));ch=true}else if(g.done&&!l.done){Object.assign(l,{done:1,after:g.after,r:g.r,ok:g.ok});ch=true}}
-  if(ch){C.sig.sort((a,b)=>b.t-a.t);C.sig=C.sig.slice(0,300)}return ch}
-function mergeRemote(r){if(!r)return false;const M=C.mod,R=r.mod||{};let ch=false;
-  if((R.draw||0)>(M.draw||0)){C.draw=r.draw||{};M.draw=R.draw;ch=true}
-  if((R.ra||0)>(M.ra||0)&&r.ra){C.ra=Object.assign({alerts:[],lines:true,signals:true},r.ra);M.ra=R.ra;ch=true}
-  if((R.set||0)>(M.set||0)&&r.settings){const t=r.settings;Object.assign(C,{up:t.up??C.up,dn:t.dn??C.dn,wh:t.wh||C.wh,ind:t.ind||C.ind,ctf:t.ctf||C.ctf,per:t.per||C.per,cmode:t.cmode||C.cmode});M.set=R.set;ch=true;try{layout();$('thUp').textContent=C.up;$('thDn').textContent=C.dn}catch(e){}}
-  if((R.trader||0)>(M.trader||0)&&r.trader){saveS(r.trader);M.trader=R.trader;ch=true}
-  if(mergeSig(r.sig))ch=true;
-  if(ch){save();try{renderSig();renderTrade();updMarkers()}catch(e){}renderRA()}
-  return Object.keys(M).some(k=>(M[k]||0)>(R[k]||0))}
-const fbReady=()=>typeof firebase!=='undefined'&&firebase.apps;
-function initAccount(){
-  if(!fbReady()){raMsg='Connexion Google indisponible (vérifie ta connexion internet).';renderRA();return}
-  if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);db=firebase.firestore();
-  firebase.auth().getRedirectResult().catch(e=>{raMsg='Connexion impossible : '+e.message;renderRA()});
-  firebase.auth().onAuthStateChanged(async u=>{unsub.forEach(f=>f());unsub=[];fbUser=u;uref=u?db.collection('users').doc(u.uid):null;raState=null;
-    if(u){try{const d=await uref.get();const localNewer=d.exists?mergeRemote(d.data().data):true;if(localNewer||!d.exists)await pushNow();
-        unsub.push(uref.onSnapshot(x=>{const d=x.data();if(!d||d.updated===lastPush)return;if(mergeRemote(d.data))pushLater()}));
-        unsub.push(uref.collection('robot').doc('state').onSnapshot(x=>{raState=x.data()||null;if(raState&&mergeSig(raState.sig,'robot')){save();renderSig()}renderRA()}));
-        if(typeof Notification!=='undefined'&&Notification.permission==='granted')enableNotif(true)}
-      catch(e){raMsg='Erreur de compte : '+e.message}}
-    renderRA()})}
-async function signIn(){if(!fbReady())return;const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
-  try{await firebase.auth().signInWithPopup(pr)}catch(e){if(/popup|cancel/i.test(e.code||'')&&!/closed-by-user/.test(e.code||''))return firebase.auth().signInWithRedirect(pr);raMsg='Connexion impossible : '+(e.code==='auth/unauthorized-domain'?'ajoute simon07082007.github.io dans les domaines autorisés de Firebase':e.message);renderRA()}}
-async function enableNotif(silent){
-  if(!uref){raMsg='Connecte-toi d\'abord avec Google.';return renderRA()}
-  if(!('serviceWorker'in navigator)||!('PushManager'in window)||location.protocol!=='https:'){raMsg='Les notifications marchent dans l\'appli en ligne (adresse github.io).';return renderRA()}
-  if(FCM_VAPID.startsWith('__')){raMsg='Clé Web Push manquante dans l\'appli.';return renderRA()}
-  try{if(!silent){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-    const perm=silent?Notification.permission:await Notification.requestPermission();
-    if(perm!=='granted'){if(!silent){raMsg='Notifications refusées : autorise-les pour ce site dans les réglages du navigateur.';renderRA()}return}
-    const reg=await navigator.serviceWorker.ready;const tok=await firebase.messaging().getToken({vapidKey:FCM_VAPID,serviceWorkerRegistration:reg});
-    if(!tok)throw new Error('aucun jeton reçu');
-    if(C.fcmTok&&C.fcmTok!==tok)await uref.set({tokens:firebase.firestore.FieldValue.arrayRemove(C.fcmTok)},{merge:true});
-    await uref.set({tokens:firebase.firestore.FieldValue.arrayUnion(tok)},{merge:true});C.fcmTok=tok;save();if(!silent)raMsg='Notifications activées sur cet appareil ✓';renderRA()}
-  catch(e){if(!silent){raMsg='Activation impossible : '+e.message+(/push service/i.test(e.message)?' (le service de notifications de ce navigateur ne répond pas : essaie sur ton téléphone ou sur un autre réseau)':'');renderRA()}}}
-function renderRA(){const ok1=!!fbUser,ok2=ok1&&!!C.fcmTok&&typeof Notification!=='undefined'&&Notification.permission==='granted';
+  L.push({id:`${coin}-${d.k}-${(+d.p1).toPrecision(8)}-${d.t1||0}-${d.p2||0}`,s:coin,k:d.k,p1:d.p1,t1:d.t1||0,p2:d.p2??d.p1,t2:d.t2||0})}return L}
+async function raSync(){if(!C.gh.tok||raBusy)return;raBusy=true;
+  try{const f=await ghGet('robot/alertes.json');const cfg=f?f.obj:{};
+    if(!cfg.vapidPublic&&C.vapid?.pub)cfg.vapidPublic=C.vapid.pub;
+    cfg.site='https://'+C.gh.repo.split('/')[0].toLowerCase()+'.github.io';cfg.app=location.href.split('#')[0];
+    cfg.subs=(cfg.subs||[]).filter(x=>!C.sub||x.endpoint!==C.sub.endpoint);if(C.sub)cfg.subs.push(C.sub);
+    cfg.alerts=C.ra.alerts;cfg.lines=C.ra.lines?collectLines():[];cfg.updated=Date.now();
+    await ghPut('robot/alertes.json',cfg,f&&f.sha,'Alertes Stock Lab mises à jour');raMsg='Alertes envoyées au robot ✓';
+  }catch(e){raMsg='Envoi au robot impossible : '+e.message}raBusy=false;renderRA()}
+let raT=0;const raLater=()=>{clearTimeout(raT);raT=setTimeout(raSync,1500)};
+async function raPull(){if(!C.gh.tok)return;try{const f=await ghGet('robot/alertes.json');if(f){if(f.obj.vapidPublic&&(!C.vapid||C.vapid.pub!==f.obj.vapidPublic))C.vapid={pub:f.obj.vapidPublic,priv:C.vapid&&C.vapid.pub===f.obj.vapidPublic?C.vapid.priv:'',shown:true};
+    if(Array.isArray(f.obj.alerts))C.ra.alerts=f.obj.alerts;save()}
+  const e=await ghGet('etat.json','robot-etat');raState=e?e.obj:null}catch(err){raMsg=err.message}renderRA()}
+async function raConnect(){C.gh.tok=$('raTok').value.trim();if($('raRepo').value.trim())C.gh.repo=$('raRepo').value.trim();save();raMsg='Connexion à GitHub…';renderRA();
+  try{const r=await gh('');if(!r)throw new Error('dépôt introuvable');raMsg='GitHub connecté ✓';await raPull();await raSync()}catch(e){raMsg='Connexion impossible : '+e.message;renderRA()}}
+async function raEnable(){if(!pushOK()){raMsg='Les notifications 24 h/24 marchent seulement dans l\'appli en ligne (adresse github.io).';return renderRA()}
+  try{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
+    const perm=await Notification.requestPermission();if(perm!=='granted'){raMsg='Notifications refusées : autorise-les dans les réglages de Chrome pour ce site.';return renderRA()}
+    if(C.gh.tok)await raPull();
+    if(!C.vapid||!C.vapid.pub){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+      C.vapid={pub:b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv:(await crypto.subtle.exportKey('jwk',kp.privateKey)).d,shown:false};save();renderRA();await raSync()}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(sub){const k=sub.options&&sub.options.applicationServerKey?b64u(sub.options.applicationServerKey):'';if(k&&k!==C.vapid.pub){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(C.vapid.pub)});
+    C.sub=sub.toJSON();save();raMsg='Notifications activées sur cet appareil ✓';renderRA();await raSync()}
+  catch(e){raMsg='Activation impossible sur cet appareil : '+e.message+(/push service/i.test(e.message)?' (le service de notifications de ce navigateur ne répond pas : fais l\'étape 3, puis active les notifications sur ton téléphone)':'');renderRA();if(C.vapid&&C.vapid.pub)raSync()}}
+async function raRun(){try{await gh('/actions/workflows/robot.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main'})});raMsg='Robot lancé : la vérification arrive d\'ici 1 à 2 minutes.'}catch(e){raMsg='Lancement impossible : '+e.message}renderRA()}
+function renderRA(){const ok1=!!C.gh.tok,ok2=!!C.sub,needKey=C.vapid&&C.vapid.priv&&!C.vapid.shown;
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'à l\'instant':m<60?`il y a ${m} min`:`il y a ${Math.round(m/60)} h`};
-  const acc=$('bAcc');if(acc)acc.textContent=ok1?(fbUser.displayName||fbUser.email||'Mon compte').split(' ')[0]:'Se connecter';
-  $('raSetup').innerHTML=
-   `<div class="step"><span class="num ${ok1?'ok':''}">${ok1?'✓':'1'}</span><div>${ok1?`<p><b>Connecté</b> <span class="mut">· ${esc(fbUser.email||'')}</span></p><button class="btn2" id="raOut" type="button">Se déconnecter</button>`:`<p><b>Connecte-toi avec ton compte Google</b> : journal, lignes, alertes et compte fictif seront les mêmes sur tous tes appareils.</p><button class="btn" id="raIn" type="button">Se connecter avec Google</button>`}</div></div>`+
-   (ok1?`<div class="step"><span class="num ${ok2?'ok':''}">${ok2?'✓':'2'}</span><div>${ok2?'<p><b>Notifications Stock Lab activées</b> sur cet appareil</p>':'<p><b>Activer les notifications</b> sur cet appareil (à faire sur ton téléphone et ton PC)</p><button class="btn" id="raEn" type="button">Activer les notifications</button>'}</div></div>`:'');
+  $('raSetup').innerHTML=(pushOK()?'':'<p class="sub">Ouvre l\'appli depuis son adresse en ligne (github.io) pour activer les notifications 24 h/24.</p>')+
+   `<div class="step"><span class="num ${ok1?'ok':''}">${ok1?'✓':'1'}</span><div><p><b>Connecter ton GitHub</b> ${ok1?'<span class="mut">· connecté à '+esc(C.gh.repo)+'</span>':''}</p>${ok1?'<button class="btn2" id="raDisc" type="button">Changer de clé</button>':`<div class="row2"><input id="raTok" type="password" placeholder="Clé GitHub (github_pat_…)" autocomplete="off"><input id="raRepo" value="${esc(C.gh.repo)}" aria-label="Dépôt"><button class="btn" id="raCon" type="button">Connecter</button></div>`}</div></div>`+
+   `<div class="step"><span class="num ${ok2?'ok':''}">${ok2?'✓':'2'}</span><div><p><b>Activer les notifications Stock Lab</b> ${ok2?'<span class="mut">· activées sur cet appareil</span>':''}</p><button class="${ok2?'btn2':'btn'}" id="raEn" type="button">${ok2?'Réactiver':'Activer les notifications'}</button></div></div>`+
+   (needKey?`<div class="step"><span class="num">3</span><div><p><b>Donner la clé secrète au robot</b> (une seule fois). Sur GitHub : Settings → Secrets and variables → Actions → New repository secret. Nom : <b>VAPID_PRIVATE</b>, valeur :</p><div id="raKey">${esc(C.vapid.priv)}</div><div class="row2" style="margin-top:8px"><button class="btn2" id="raCopy" type="button">Copier la clé</button><button class="btn" id="raDone" type="button">C'est fait</button></div></div></div>`:'')+
+   (ok1&&ok2&&!needKey?`<div class="row2"><button class="btn2" id="raRun" type="button">Lancer une vérification maintenant</button><button class="btn2" id="raRef" type="button">Actualiser l'état du robot</button></div>`:'');
   const L=C.ra.alerts,lines=C.ra.lines?collectLines():[];
-  $('raList').innerHTML=(L.length?L.map((a,i)=>{const f=raState&&raState.fired&&raState.fired[a.id];return`<div class="ral"><span><b>${esc(a.s)}</b> ${a.d==='>'?'au-dessus de':'en dessous de'} <b>${fp(a.px)} $</b><br><span class="${f?'up':'mut'}" style="font-size:12px">${f?'Atteint le '+new Date(f).toLocaleString('fr-FR')+' · notification envoyée':ok1?'Surveillé 24 h/24':'Connecte-toi pour que le robot le surveille'}</span></span><button data-rdel="${i}" type="button">Supprimer</button></div>`}).join(''):'<p class="sub">Aucun seuil pour l\'instant.</p>')+
+  $('raList').innerHTML=(L.length?L.map((a,i)=>{const f=raState&&raState.fired&&raState.fired[a.id];return`<div class="ral"><span><b>${esc(a.s)}</b> ${a.d==='>'?'au-dessus de':'en dessous de'} <b>${fp(a.px)} $</b><br><span class="${f?'up':'mut'}" style="font-size:12px">${f?'Atteint le '+new Date(f).toLocaleString('fr-FR')+' · notification envoyée':'Surveillé 24 h/24'}</span></span><button data-rdel="${i}" type="button">Supprimer</button></div>`}).join(''):'<p class="sub">Aucun seuil pour l\'instant. Ajoute-en un ci-dessus.</p>')+
     (lines.length?`<p class="sub">+ ${lines.length} ligne${lines.length>1?'s':''} tracée${lines.length>1?'s':''} surveillée${lines.length>1?'s':''}.</p>`:'');
-  $('raStatus').innerHTML=esc(raMsg)+(ok1?(raState&&raState.last?` · Robot : dernière vérification ${ago(raState.last)}${raState.err?' · <b class="dn">'+esc(raState.err)+'</b>':''}`:' · Le robot n\'a pas encore tourné pour ton compte.'):'');
-  $('raLines').checked=!!C.ra.lines;$('raSig').checked=C.ra.signals!==false;
+  $('raStatus').innerHTML=esc(raMsg)+(raState?` · Robot : dernier rapport ${ago(raState.lastWrite||raState.last)}${raState.err?' · <b class="dn">'+esc(raState.err)+'</b>':''}`:(ok1?' · Le robot n\'a pas encore tourné.':''));
+  $('raLines').checked=!!C.ra.lines;
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-  on('raIn',signIn);on('raOut',()=>firebase.auth().signOut());on('raEn',()=>enableNotif(false));}
+  on('raCon',raConnect);on('raEn',raEnable);on('raRun',raRun);on('raRef',raPull);
+  on('raDisc',()=>{C.gh.tok='';save();renderRA()});
+  on('raCopy',async e=>{try{await navigator.clipboard.writeText(C.vapid.priv);e.target.textContent='Copiée !'}catch(err){e.target.textContent='Sélectionne la clé et copie-la'}});
+  on('raDone',()=>{C.vapid.shown=true;save();renderRA();raSync()});}
 $('raCoin').innerHTML=COINS.map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('');
-$('raForm').onsubmit=e=>{e.preventDefault();const px=+$('raPx').value;if(!(px>0))return;C.ra.alerts.push({id:Date.now().toString(36),s:$('raCoin').value,d:$('raDir').value,px});$('raPx').value='';
-  if(!fbUser)raMsg='Seuil enregistré. Connecte-toi avec Google pour que le robot le surveille 24 h/24.';touch('ra');renderRA()};
-$('raList').onclick=e=>{const i=e.target.dataset.rdel;if(i==null)return;C.ra.alerts.splice(+i,1);touch('ra');renderRA()};
-$('raLines').onchange=e=>{C.ra.lines=e.target.checked;touch('ra');renderRA()};
-$('raSig').onchange=e=>{C.ra.signals=e.target.checked;touch('ra')};
-$('bAcc').onclick=()=>{if(!fbUser)signIn();else $('raCard').scrollIntoView({behavior:'smooth'})};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&fbUser){clearTimeout(pushT);pushNow()}});
+$('raForm').onsubmit=e=>{e.preventDefault();const px=+$('raPx').value;if(!(px>0))return;const a={id:Date.now().toString(36),s:$('raCoin').value,d:$('raDir').value,px};C.ra.alerts.push(a);save();$('raPx').value='';
+  if(!C.gh.tok)raMsg='Seuil enregistré. Connecte ton GitHub (étape 1) pour que le robot le surveille.';renderRA();raLater()};
+$('raList').onclick=e=>{const i=e.target.dataset.rdel;if(i==null)return;C.ra.alerts.splice(+i,1);save();renderRA();raLater()};
+$('raLines').onchange=e=>{C.ra.lines=e.target.checked;save();renderRA();raLater()};
 
 /* interface */
 function fillCoins(){if($('raCoin'))$('raCoin').innerHTML=COINS.map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('');const v=C.coin;$('coin').innerHTML=`<optgroup label="Mes cryptos">${BASE_COINS.map(c=>`<option value="${c.s}">${c.s}/USDT</option>`).join('')}</optgroup>`+(COINS.length>BASE_COINS.length?`<optgroup label="Les plus échangées">${COINS.slice(BASE_COINS.length).map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('')}</optgroup>`:'');$('coin').value=v;if($('coin').value!==v){C.coin='BTC';$('coin').value='BTC'}}
@@ -984,7 +968,7 @@ function resetCoin(){for(const k in X)X[k]=0;scoreS=null;trendReady=false;$('tfs
 $('coin').onchange=e=>{C.coin=e.target.value;save();resetCoin()};
 $('bRetry').onclick=()=>{wsTry=0;connect();$('dlg').close()};
 $('bSet').onclick=()=>{$('diag').innerHTML=`<b>Diagnostic</b> · flux en direct : ${DIAG.ws} · secours : ${DIAG.rest} · levier : ${DIAG.lev} · actualités : ${DIAG.news}`;$('sWh').value=whTh();$('sUp').value=C.up;$('sDn').value=C.dn;$('sCc').value=C.cc;$('dlg').showModal()};
-$('setF').onsubmit=()=>{setTimeout(()=>touch('set'),0);C.wh[C.coin]=Math.max(1000,+$('sWh').value||coinObj().w);C.up=Math.min(95,Math.max(55,+$('sUp').value||70));C.dn=Math.min(45,Math.max(5,+$('sDn').value||30));C.cc=$('sCc').value.trim();save();
+$('setF').onsubmit=()=>{C.wh[C.coin]=Math.max(1000,+$('sWh').value||coinObj().w);C.up=Math.min(95,Math.max(55,+$('sUp').value||70));C.dn=Math.min(45,Math.max(5,+$('sDn').value||30));C.cc=$('sCc').value.trim();save();
   $('wTh').textContent='à partir de '+fu(whTh());$('thUp').textContent=C.up;$('thDn').textContent=C.dn;newsCalc()};
 $('bNotif').onclick=async e=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)()}catch(err){}
   try{const r=await Notification.requestPermission();e.target.textContent=r==='granted'?'Notifications activées':'Notifications refusées'}catch(err){e.target.textContent='Notifications indisponibles'}};
@@ -1001,7 +985,7 @@ $('bMode').onclick=()=>{C.full=!simple?false:true;save();updSimple();window.scro
 mq.addEventListener?mq.addEventListener('change',()=>updSimple()):mq.addListener(()=>updSimple());
 updSimple(true);
 initChart();initInd();applyMode();initLegend();
-renderRA();initAccount();
+renderRA();raPull();setInterval(()=>{if(C.gh.tok)raPull()},5*6e4);
 resetCoin();renderSig();
 setInterval(()=>{flowCalc();bookCalc();scoreCalc()},1000);
 setInterval(sigCheck,5000);setInterval(deepPoll,5000);setTimeout(deepPoll,1500);setInterval(()=>loadBars(false),5000);
