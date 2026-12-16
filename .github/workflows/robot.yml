@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - 'robot/**'
+      - '.github/workflows/robot.yml'
 concurrency:
   group: robot
   cancel-in-progress: false
