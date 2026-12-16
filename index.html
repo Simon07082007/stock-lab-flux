@@ -64,6 +64,27 @@ header{background:var(--pn);border-bottom:1px solid var(--ln)}
   <div class="r"><button id="bAcc">Se connecter</button><button id="bNotif">Notifications</button><button id="bSet">Réglages</button></div>
 </div></header>
 
+<style>
+.chtb[hidden]{display:none!important}
+.wrap>*{order:3}.wrap>[data-tab]{order:2}#chCard{order:1}.wrap>[data-tab=a]:first-of-type{order:0}
+#tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln)}
+#tabs .in{max-width:1400px;margin:0 auto;padding:0 12px;display:flex;gap:4px}
+#tabs button{background:none;min-height:46px;padding:0 16px;font-weight:700;color:var(--mut);border-radius:0;border-bottom:2px solid transparent;display:flex;align-items:center;gap:8px}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--y)}
+#tabs svg{width:18px;height:18px;flex:none}
+body[data-t] .wrap>[data-tab]{display:none!important}
+body[data-t=a] .wrap>[data-tab=a],body[data-t=f] .wrap>[data-tab=f],body[data-t=t] .wrap>[data-tab=t],body[data-t=l] .wrap>[data-tab=l]{display:grid!important}
+.desc{display:none!important}
+@media(max-width:760px){#tabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--ln);border-bottom:0;background:var(--pn);padding-bottom:env(safe-area-inset-bottom)}
+#tabs .in{padding:0}#tabs button{flex:1;flex-direction:column;gap:2px;font-size:11px;padding:6px 0;min-height:58px;border-bottom:0;border-top:2px solid transparent}
+#tabs button[aria-selected=true]{border-top-color:var(--y)}body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}}
+</style>
+<nav id="tabs" aria-label="Sections"><div class="in" role="tablist">
+<button role="tab" data-t="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 8-9"/></svg>Marché</button>
+<button role="tab" data-t="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Flux et infos</button>
+<button role="tab" data-t="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 2-1.3 1.7-3 2.2-3 1-3 2.2 1.3 2 3 2 3-.8 3-1.8"/></svg>Trader</button>
+<button role="tab" data-t="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg>Alertes</button>
+</div></nav>
 <div class="wrap">
 
 <style>
@@ -83,14 +104,14 @@ header{background:var(--pn);border-bottom:1px solid var(--ln)}
 #why{margin:0;padding-left:18px;font-size:14px}
 #why li{margin:2px 0}
 </style>
-<section class="card">
+<section class="card" data-tab="a">
   <div class="hero">
     <div class="gauge">
       <svg viewBox="0 0 200 116" aria-hidden="true"><path d="M15 105 A85 85 0 0 1 185 105" fill="none" stroke="#2b3139" stroke-width="16" stroke-linecap="round"/><path id="garc" d="M15 105 A85 85 0 0 1 185 105" fill="none" stroke="#fcd535" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg>
       <div class="gv"><b id="score">—</b><span id="verdict" class="mut">Analyse en cours…</span></div>
     </div>
     <div style="display:grid;gap:12px">
-      <h2 style="font-size:16px;margin:0">Score IA du flux <small>0 = forte pression vendeuse · 100 = forte pression acheteuse</small></h2>
+      <h2 style="font-size:16px;margin:0">Score IA du flux <small class="desc">0 = forte pression vendeuse · 100 = forte pression acheteuse</small></h2>
       <div class="comp" id="comp"></div>
       <ol id="why"></ol>
       <p id="simInfo" class="sub" style="font-size:14px"></p>
@@ -107,8 +128,8 @@ header{background:var(--pn);border-bottom:1px solid var(--ln)}
 .scr svg{display:block;width:100%;height:28px}
 @media(max-width:760px){.scr{grid-template-columns:24px 56px minmax(0,1fr) 70px 90px}.scr>:nth-child(5),.scr>:nth-child(7){display:none}}
 </style>
-<section class="card">
-  <h2>Scanner multi-cryptos <small id="scanInfo" class="adv">analyse en continu, ~18 cryptos toutes les 40 s · clique sur une ligne pour l'analyser</small></h2>
+<section class="card" data-tab="a" id="scCard">
+  <h2>Scanner multi-cryptos <small id="scanInfo" class="adv desc">analyse en continu, ~18 cryptos toutes les 40 s · clique sur une ligne pour l'analyser</small></h2>
   <div class="scroll"><div id="scan"><p class="sub">Analyse des 10 cryptos en cours…</p></div></div>
 </section>
 
@@ -133,11 +154,15 @@ header{background:var(--pn);border-bottom:1px solid var(--ln)}
 #chCard.max #chWrap,#chCard:fullscreen #chWrap{height:calc(100vh - 150px)}
 #chCard:fullscreen{background:var(--pn);padding:14px}
 </style>
-<section class="card" id="chCard">
-  <h2>Graphique <small id="chHint">Molette ou + / − pour zoomer, glisser pour te déplacer, double-clic pour le plein écran.</small></h2>
+<section class="card" id="chCard" data-tab="a">
+  <h2>Graphique <small id="chHint" class="desc">Molette ou + / − pour zoomer, glisser pour te déplacer, double-clic pour le plein écran.</small></h2>
   <div class="chtb">
     <span id="cmode" style="display:contents"><button data-m="candle">Bougies</button><button data-m="line">Ligne</button></span><span class="sep"></span>
     <span id="chTfs" style="display:contents"></span><span id="pers" style="display:contents"></span><span class="sep"></span>
+    <button id="zOut" aria-label="Dézoomer">−</button><button id="zIn" aria-label="Zoomer">+</button><button id="zFit">Ajuster</button><button id="bFull">Plein écran</button><span class="sep"></span>
+    <button id="tgDraw" aria-pressed="false">✏️ Dessiner</button><button id="tgInd" aria-pressed="false">Indicateurs</button>
+  </div>
+  <div class="chtb" id="drawBar" hidden>
     <span id="tools" style="display:contents">
       <button data-tool="" aria-pressed="true">Curseur</button>
       <button data-tool="line">Ligne de tendance</button>
@@ -148,10 +173,9 @@ header{background:var(--pn);border-bottom:1px solid var(--ln)}
       <button data-tool="erase">Gomme</button>
     </span><span class="sep"></span>
     <span id="cols" style="display:contents"></span><span class="sep"></span>
-    <button id="bClear">Tout effacer</button><span class="sep"></span>
-    <button id="zOut" aria-label="Dézoomer">−</button><button id="zIn" aria-label="Zoomer">+</button><button id="zFit">Ajuster</button><button id="bFull">Plein écran</button>
+    <button id="bClear">Tout effacer</button>
   </div>
-  <div class="chtb" id="inds">
+  <div class="chtb" id="inds" hidden>
     <span class="sub" style="margin-right:4px">Afficher :</span>
     <button data-ind="bb">Bollinger</button><button data-ind="rsi">RSI</button><button data-ind="macd">MACD</button>
     <button data-ind="wh">Baleines</button><button data-ind="walls">Murs</button><button data-ind="mine">Mes trades</button>
@@ -171,10 +195,10 @@ header{background:var(--pn);border-bottom:1px solid var(--ln)}
 canvas{display:block;width:100%;height:110px}
 .kv{display:flex;justify-content:space-between;font-size:13px}.kv span:first-child{color:var(--mut)}
 </style>
-<div class="g3 adv">
+<div class="g3" data-tab="f">
 <section class="card">
   <h2>Flux d'ordres <small id="tps">—</small></h2>
-  <p class="sub">Volume des acheteurs pressés (vert) contre celui des vendeurs pressés (rouge).</p>
+  <p class="sub desc">Volume des acheteurs pressés (vert) contre celui des vendeurs pressés (rouge).</p>
   <div class="bars" id="flowBars"></div>
   <div class="kv"><span>Delta cumulé (15 min)</span><b id="cvdV">—</b></div>
   <canvas id="cvd" aria-label="Courbe du delta cumulé"></canvas>
@@ -189,7 +213,7 @@ canvas{display:block;width:100%;height:110px}
 </style>
 <section class="card">
   <h2>Carnet d'ordres <small id="imb">—</small></h2>
-  <p class="sub">Ordres en attente : vendeurs en haut, acheteurs en bas. Les « murs » sont les plus gros niveaux.</p>
+  <p class="sub desc">Ordres en attente : vendeurs en haut, acheteurs en bas. Les « murs » sont les plus gros niveaux.</p>
   <div class="book" id="asks"></div>
   <div class="mid" id="mid">—</div>
   <div class="book" id="bids"></div>
@@ -224,10 +248,10 @@ canvas{display:block;width:100%;height:110px}
 .fg{display:flex;align-items:center;gap:12px}.fg b{font-size:30px}
 .btn{min-height:40px;padding:0 16px;font-weight:700;background:var(--y);color:#0b0e11}
 </style>
-<div class="g3 adv">
+<div class="g3" data-tab="f">
 <section class="card">
   <h2>Tendance multi-unités de temps <small id="trendV">—</small></h2>
-  <p class="sub">Direction du prix de la minute au jour, d'après les moyennes mobiles et le RSI.</p>
+  <p class="sub desc">Direction du prix de la minute au jour, d'après les moyennes mobiles et le RSI.</p>
   <div class="tfs" id="tfs"></div>
 </section>
 <section class="card">
@@ -251,7 +275,7 @@ canvas{display:block;width:100%;height:110px}
 .tb2 td button{background:none;color:var(--y);font-weight:600;min-height:32px}
 #report{display:grid;gap:8px;font-size:14px}#report p{margin:0}
 </style>
-<div class="g3 adv" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))">
+<div class="g3" data-tab="t" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))">
 <section class="card">
   <h2>Trader en argent fictif <small>même compte que Stock Lab Trader</small></h2>
   <div class="trd">
@@ -296,8 +320,8 @@ td.w{white-space:normal;min-width:260px}
 .ral{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--pn2);font-size:14px}
 .ral button{background:none;color:var(--y);font-weight:600;min-height:36px}
 </style>
-<section class="card" id="raCard">
-  <h2>Compte et alertes 24 h/24 <small>connecte-toi avec Google : tes données sont les mêmes sur PC et téléphone, et le robot te prévient même appli fermée</small></h2>
+<section class="card" id="raCard" data-tab="l">
+  <h2>Compte et alertes 24 h/24 <small class="desc">connecte-toi avec Google : tes données sont les mêmes sur PC et téléphone, et le robot te prévient même appli fermée</small></h2>
   <div id="raSetup" style="display:grid;gap:8px"></div>
   <form class="frm" id="raForm" style="margin:0">
     <label>Crypto<select id="raCoin"></select></label>
@@ -311,8 +335,8 @@ td.w{white-space:normal;min-width:260px}
   <p class="sub" id="raStatus"></p>
 </section>
 
-<section class="card" id="jrCard">
-  <h2>Journal des signaux <small class="adv">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · maintenu 1 min pour confirmer · résultat mesuré 1 h après</small></h2>
+<section class="card" id="jrCard" data-tab="l">
+  <h2>Journal des signaux <small class="adv desc">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · maintenu 1 min pour confirmer · résultat mesuré 1 h après</small></h2>
   <div class="stats" id="sigStats"></div>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Crypto</th><th>Signal</th><th>Score</th><th>Prix</th><th>Après 1 h</th><th>Raisons</th></tr></thead><tbody id="sigT"></tbody></table></div>
 </section>
@@ -970,7 +994,7 @@ $('raForm').onsubmit=e=>{e.preventDefault();const px=+$('raPx').value;if(!(px>0)
 $('raList').onclick=e=>{const i=e.target.dataset.rdel;if(i==null)return;C.ra.alerts.splice(+i,1);touch('ra');renderRA()};
 $('raLines').onchange=e=>{C.ra.lines=e.target.checked;touch('ra');renderRA()};
 $('raSig').onchange=e=>{C.ra.signals=e.target.checked;touch('ra')};
-$('bAcc').onclick=()=>{if(!fbUser)signIn();else $('raCard').scrollIntoView({behavior:'smooth'})};
+$('bAcc').onclick=()=>{if(!fbUser)signIn();else{setTab('l');window.scrollTo({top:0})}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fbUser){clearTimeout(pushT);pushNow()}});
 
 /* interface */
@@ -994,6 +1018,10 @@ let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden
   if(hidAt&&Date.now()-hidAt>6e4){trades=[];bookHist=[];scoreS=null;bars=[];loadBars(true);trendCalc();levCalc();newsCalc();deepPoll();univT=0;scanAll();if(demo||!mode){wsTry=0;connect()}}hidAt=0});
 let lastTick=Date.now();setInterval(()=>{const n=Date.now();if(n-lastTick>12e4){trades=[];bookHist=[];scoreS=null;bars=[];loadBars(true);trendCalc();levCalc();newsCalc();deepPoll();univT=0;scanAll();wsTry=0;connect()}lastTick=n},1e4);
 const mq=matchMedia('(max-width:760px)');
+{const tg=(b,el)=>{$(b).onclick=()=>{const on=$(el).hidden;$(el).hidden=!on;$(b).setAttribute('aria-pressed',on);if(!on&&el==='drawBar')setTool('')}};tg('tgDraw','drawBar');tg('tgInd','inds')}
+function setTab(t){document.body.dataset.t=t;for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);try{localStorage.setItem('stocklab-tab',t)}catch(e){}requestAnimationFrame(()=>{try{drawAll()}catch(e){}try{updWalls()}catch(e){}})}
+for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>{setTab(b.dataset.t);window.scrollTo({top:0})};
+{let t='a';try{t=localStorage.getItem('stocklab-tab')||'a'}catch(e){}setTab(['a','f','t','l'].includes(t)?t:'a')}
 function updSimple(first){const was=simple;simple=mq.matches&&!C.full;document.body.classList.toggle('simple',simple);
   $('bMode').textContent=simple?'Afficher la version complète':'Revenir à la version simple';
   if(!first&&was!==simple){applyMode();bars=[];loadBars(true);layout();updWalls();updMarkers();setTool('')}}

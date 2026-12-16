@@ -1,6 +1,6 @@
 // Stock Lab Flux : garde l'appli en cache pour qu'elle s'ouvre vite.
 // Les données du marché ne sont jamais mises en cache : elles viennent toujours en direct.
-const V='stocklab-flux-v6';
+const V='stocklab-flux-v7';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 const LIBS=['unpkg.com','fonts.googleapis.com','fonts.gstatic.com','www.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
