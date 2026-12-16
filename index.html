@@ -850,7 +850,7 @@ const EXCL=/^(USDC|FDUSD|TUSD|USDP|DAI|BUSD|EUR|AEUR|EURI|USDE|USD1|RLUSD|PYUSD|
 let univT=0,scanPtr=0;
 async function loadUniverse(){if(demo||Date.now()-univT<6e5)return;
   try{const all=await rest('/ticker/24hr');const map={};
-    for(const x of all){if(!x.symbol.endsWith('USDT'))continue;const s=x.symbol.slice(0,-4);if(!s||EXCL.test(s)||/(UP|DOWN|BULL|BEAR)$/.test(s)&&s.length>4)continue;if(+x.quoteVolume<=0||+x.lastPrice<=0)continue;const lp=+x.lastPrice,hi=+x.highPrice,lo=+x.lowPrice;if(/USD|EUR|GBP|TRY|BRL/.test(s))continue;if(lp>.97&&lp<1.03&&(Math.abs(+x.priceChangePercent)<.5||lo>0&&hi/lo<1.02))continue;map[s]=x}
+    for(const x of all){if(!x.symbol.endsWith('USDT'))continue;const s=x.symbol.slice(0,-4);if(!s||EXCL.test(s)||/(UP|DOWN|BULL|BEAR)$/.test(s)&&s.length>4)continue;if(+x.quoteVolume<=0||+x.lastPrice<=0)continue;const lp=+x.lastPrice,hi=+x.highPrice,lo=+x.lowPrice;if(/USD|EUR|GBP|TRY|BRL/.test(s))continue;if(/^[A-Z]{4,}B$/.test(s)&&!BASE_COINS.some(c=>c.s===s))continue;if(lp>.97&&lp<1.03&&(Math.abs(+x.priceChangePercent)<.5||lo>0&&hi/lo<1.02))continue;map[s]=x}
     for(const c of BASE_COINS)if(map[c.s])c.b=+map[c.s].lastPrice;
     const extra=Object.values(map).filter(x=>!BASE_COINS.some(c=>c.s+'USDT'===x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,Math.max(0,TARGET-BASE_COINS.length))
       .map(x=>({s:x.symbol.slice(0,-4),b:+x.lastPrice,w:Math.round(Math.min(250000,Math.max(5000,+x.quoteVolume/2000))/1000)*1000}));
