@@ -272,29 +272,31 @@ canvas{display:block;width:100%;height:110px}
 #tSide button[data-v=sell][aria-pressed=true]{background:var(--dn);color:#fff}
 .pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pcts button{background:var(--pn2);min-height:34px;font-size:12px;color:var(--mut);font-weight:600}
 #tGo{min-height:46px;font-weight:700;font-size:15px}#tGo.buy{background:var(--up);color:#0b0e11}#tGo.sell{background:var(--dn);color:#fff}
+.tk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tk div{background:var(--pn2);border-radius:8px;padding:10px;display:grid;gap:2px}.tk span{font-size:12px}.tk b{font-size:18px}
+.thold{font-size:15px;padding:10px 12px;border:1px solid var(--ln);border-radius:8px}
+.amts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.amts button{background:var(--pn2);min-height:44px;font-weight:700;border:1px solid var(--ln)}.amts button[aria-pressed=true]{border-color:var(--y);color:var(--y)}
+.bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bs button{min-height:56px;font-weight:800;font-size:17px}.bs .buy{background:var(--up);color:#0b0e11}.bs .sell{background:var(--dn);color:#fff}
+.tdet summary{cursor:pointer;color:var(--mut);font-size:13px;padding:6px 0}
+@media(max-width:760px){.tk b{font-size:15px}}
 .tb2 td button{background:none;color:var(--y);font-weight:600;min-height:32px}
 #report{display:grid;gap:8px;font-size:14px}#report p{margin:0}
 </style>
 <div class="g3" data-tab="t" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))">
 <section class="card">
-  <h2>Trader en argent fictif <small>même compte que Stock Lab Trader</small></h2>
-  <div class="trd">
-    <div style="display:grid;gap:10px;align-content:start">
-      <div class="sw" id="tSide"><button data-v="buy" aria-pressed="true">Acheter</button><button data-v="sell">Vendre</button></div>
-      <input id="tAmt" type="number" min="0" step="any" inputmode="decimal" placeholder="Montant en USDT" aria-label="Montant en USDT">
-      <div class="pcts" id="tPcts"><button data-p="25">25 %</button><button data-p="50">50 %</button><button data-p="75">75 %</button><button data-p="100">100 %</button></div>
-      <input id="tNote" maxlength="120" placeholder="Note : pourquoi ce trade ?" aria-label="Note du trade">
-      <button id="tGo" class="buy">Acheter BTC</button>
-      <div id="tMsg" style="min-height:20px;font-size:13px;font-weight:600" aria-live="polite"></div>
-      <div class="kv"><span>Liquidités</span><b id="tCash">—</b></div>
-      <div class="kv"><span>Valeur du compte</span><b id="tEq">—</b></div>
-      <div class="kv"><span>Gain / perte depuis le départ</span><b id="tPnl">—</b></div>
-    </div>
-    <div style="display:grid;gap:8px;align-content:start">
+  <h2>Argent fictif <small>même compte que Stock Lab Trader</small></h2>
+  <div class="tk"><div><span class="mut">Mon compte</span><b id="tEq">—</b></div><div><span class="mut">Gain / perte</span><b id="tPnl">—</b></div><div><span class="mut">Disponible</span><b id="tCash">—</b></div></div>
+  <div id="tHold" class="thold">—</div>
+  <div class="amts" id="tAmts"><button data-a="50">50 $</button><button data-a="100">100 $</button><button data-a="250">250 $</button><button data-a="all">Tout</button></div>
+  <input id="tAmt" type="number" min="0" step="any" inputmode="decimal" placeholder="Ou tape un montant en $" aria-label="Montant en dollars">
+  <div class="bs"><button id="tB" class="buy">Acheter</button><button id="tS" class="sell">Vendre</button></div>
+  <div id="tMsg" style="min-height:20px;font-size:14px;font-weight:600" aria-live="polite"></div>
+  <details class="tdet"><summary>Toutes mes positions et l'historique</summary>
+    <div style="display:grid;gap:8px;margin-top:8px">
+      <input id="tNote" maxlength="120" placeholder="Note pour le prochain trade (facultatif)" aria-label="Note du trade">
       <div class="scroll"><table class="tb2"><thead><tr><th>Position</th><th>Quantité</th><th>Prix moyen</th><th>Valeur</th><th>Gain / perte</th><th></th></tr></thead><tbody id="tPos"></tbody></table></div>
       <div class="scroll"><table><thead><tr><th>Derniers trades</th><th>Ordre</th><th>Prix</th><th>Résultat</th></tr></thead><tbody id="tJr"></tbody></table></div>
     </div>
-  </div>
+  </details>
 </section>
 <section class="card">
   <h2>Rapport du jour <small id="repDate"></small></h2>
@@ -876,7 +878,7 @@ function renderScan(){const rows=COINS.filter(c=>SC[c.s]&&!SC[c.s].extra&&COINS.
 $('scan').onclick=e=>{if(e.target.closest('#scanMore')){scanAllRows=!scanAllRows;renderScan();return}const b=e.target.closest('[data-s]');if(!b)return;C.coin=b.dataset.s;$('coin').value=C.coin;save();resetCoin();renderScan();window.scrollTo({top:0,behavior:'smooth'})};
 
 /* ===== trading fictif (compte partagé avec Stock Lab Trader) ===== */
-let tSide='buy';
+let tAll=false;
 const pxOf=s=>s===C.coin&&!demo?price:SC[s]?.p;
 function tBuy(s,usd,note){const S=loadS();usd=+usd;const p=pxOf(s);
   if(demo)return'Impossible en mode démo : les prix sont simulés.';if(!(usd>0))return'Indique un montant.';if(usd>S.cash+1e-9)return'Liquidités insuffisantes.';if(!p)return'Prix indisponible.';
@@ -894,12 +896,15 @@ function renderTrade(){const S=loadS();let eq=S.cash;
   const g=eq-S.start;$('tCash').textContent=S.cash.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' $';
   $('tEq').textContent=eq.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' $';$('tPnl').textContent=`${g>=0?'+':''}${g.toLocaleString('fr-FR',{maximumFractionDigits:2})} $ (${pc(g/S.start*100)})`;$('tPnl').className=g>=0?'up':'dn';
   $('tJr').innerHTML=S.jr.length?S.jr.slice(0,8).map(j=>`<tr><td class="mut">${new Date(j.t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(j.src)}</td><td class="${j.side==='Achat'?'up':'dn'}">${esc(j.side)} ${esc(j.s)}</td><td>${fp(j.p)}</td><td class="${(j.pnl||0)>=0?'up':'dn'}">${j.pnl==null?'':fu(j.pnl)}</td></tr>`).join(''):'<tr><td colspan="4" class="mut">Aucun trade.</td></tr>';
-  $('tGo').className=tSide;$('tGo').textContent=(tSide==='buy'?'Acheter ':'Vendre ')+C.coin;}
-$('tSide').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tSide=v;for(const b of $('tSide').children)b.setAttribute('aria-pressed',b.dataset.v===v);renderTrade()};
-$('tPcts').onclick=e=>{const p=+e.target.dataset.p;if(!p)return;const S=loadS(),h=S.hold[C.coin],base=tSide==='buy'?S.cash:(h&&pxOf(C.coin)?h.q*pxOf(C.coin):0);$('tAmt').value=(Math.floor(base*p)/100).toFixed(2);$('tAmt').dataset.all=tSide==='sell'&&p===100?'1':''};
-$('tAmt').oninput=()=>{$('tAmt').dataset.all=''};
-$('tGo').onclick=()=>{const a=$('tAmt').dataset.all==='1'?'all':+$('tAmt').value,n=$('tNote').value.trim();const e=tSide==='buy'?tBuy(C.coin,a,n):tSell(C.coin,a,n);
-  $('tMsg').textContent=e||`${tSide==='buy'?'Achat':'Vente'} de ${C.coin} exécuté à ${fp(pxOf(C.coin))} $.`;$('tMsg').className=e?'dn':'up';if(!e){$('tAmt').value='';$('tNote').value=''}renderTrade();updMarkers()};
+  const h=S.hold[C.coin],p=pxOf(C.coin);$('tHold').innerHTML=h&&h.q>0?(()=>{const v=p?h.q*p:h.c,u=v-h.c;return`Tu as <b>${h.q.toLocaleString('fr-FR',{maximumFractionDigits:6})} ${esc(C.coin)}</b> · ${fu(v)} · <b class="${u>=0?'up':'dn'}">${u>=0?'+':''}${fu(u)} (${pc(u/h.c*100)})</b>`})():`<span class="mut">Tu n'as pas de ${esc(C.coin)} pour l'instant.</span>`;
+  $('tB').textContent='Acheter '+C.coin;$('tS').textContent='Vendre '+C.coin;}
+function tPick(a){tAll=a==='all';$('tAmt').value=tAll?'':a;$('tAmt').placeholder=tAll?'Tout':'Ou tape un montant en $';for(const b of $('tAmts').children)b.setAttribute('aria-pressed',b.dataset.a===String(a))}
+$('tAmts').onclick=e=>{const a=e.target.dataset.a;if(a)tPick(a)};
+$('tAmt').oninput=()=>{tAll=false;$('tAmt').placeholder='Ou tape un montant en $';for(const b of $('tAmts').children)b.setAttribute('aria-pressed',false)};
+function tDo(side){const S=loadS(),n=$('tNote').value.trim();const a=tAll?(side==='buy'?Math.floor(S.cash*100)/100:'all'):+$('tAmt').value;if(!tAll&&!(a>0)){$('tMsg').textContent='Choisis un montant : 50 $, 100 $, 250 $, Tout, ou tape-le.';$('tMsg').className='dn';return}
+  const e=side==='buy'?tBuy(C.coin,a,n):tSell(C.coin,a,n);
+  $('tMsg').textContent=e||`${side==='buy'?'Achat':'Vente'} de ${C.coin} fait à ${fp(pxOf(C.coin))} $.`;$('tMsg').className=e?'dn':'up';if(!e){tPick('');$('tNote').value=''}renderTrade();updMarkers()}
+$('tB').onclick=()=>tDo('buy');$('tS').onclick=()=>tDo('sell');
 $('tPos').onclick=e=>{const s=e.target.dataset.close;if(!s)return;const r=tSell(s,'all','Clôture depuis Flux');toast(r||`Position ${s} clôturée.`);renderTrade();updMarkers()};
 
 /* ===== rapport du jour ===== */
