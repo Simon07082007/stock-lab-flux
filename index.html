@@ -926,7 +926,7 @@ async function raEnable(){if(!pushOK()){raMsg='Les notifications 24 h/24 marchen
   try{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
     const perm=await Notification.requestPermission();if(perm!=='granted'){raMsg='Notifications refusées : autorise-les dans les réglages de Chrome pour ce site.';return renderRA()}
     if(C.gh.tok)await raPull();
-    if(!C.vapid||!C.vapid.pub){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+    if(!C.vapid||!C.vapid.pub||(!C.vapid.priv&&!(await ghGet('robot/alertes.json').then(f=>f&&f.obj.vapidPublic).catch(()=>null)))){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
       C.vapid={pub:b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv:(await crypto.subtle.exportKey('jwk',kp.privateKey)).d,shown:false};save();renderRA();await raSync()}
     const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
     if(sub){const k=sub.options&&sub.options.applicationServerKey?b64u(sub.options.applicationServerKey):'';if(k&&k!==C.vapid.pub){await sub.unsubscribe();sub=null}}
