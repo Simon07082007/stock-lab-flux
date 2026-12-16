@@ -286,6 +286,30 @@ canvas{display:block;width:100%;height:110px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--pn2);white-space:nowrap}th{color:var(--mut);font-weight:500;font-size:12px}
 td.w{white-space:normal;min-width:260px}
 </style>
+<style>
+#raCard .step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:10px;background:var(--pn2);border-radius:8px}
+#raCard .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--ln);font-size:13px}
+#raCard .num.ok{background:var(--up);color:#0b0e11}
+#raCard .step p{margin:0 0 8px}#raCard .row2{display:flex;flex-wrap:wrap;gap:8px}
+#raCard .row2 input{flex:1;min-width:180px}
+#raKey{word-break:break-all;font-family:ui-monospace,monospace;font-size:12px;background:var(--bg);padding:8px;border-radius:6px;border:1px solid var(--ln)}
+.ral{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--pn2);font-size:14px}
+.ral button{background:none;color:var(--y);font-weight:600;min-height:36px}
+</style>
+<section class="card" id="raCard">
+  <h2>Alertes 24 h/24 <small>le robot Stock Lab te prévient même quand l'appli est fermée</small></h2>
+  <div id="raSetup" style="display:grid;gap:8px"></div>
+  <form class="frm" id="raForm" style="margin:0">
+    <label>Crypto<select id="raCoin"></select></label>
+    <label>Me prévenir si le prix<select id="raDir"><option value=">">monte au-dessus de</option><option value="<">descend en dessous de</option></select></label>
+    <label>Prix (USDT)<input id="raPx" type="number" min="0" step="any" inputmode="decimal" required></label>
+    <button class="btn" type="submit">Ajouter le seuil</button>
+  </form>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="raLines" style="width:20px;min-height:20px"> Surveiller aussi mes lignes horizontales et de tendance tracées sur le graphique</label>
+  <div id="raList"></div>
+  <p class="sub" id="raStatus"></p>
+</section>
+
 <section class="card" id="jrCard">
   <h2>Journal des signaux <small class="adv">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · maintenu 1 min pour confirmer · résultat mesuré 1 h après</small></h2>
   <div class="stats" id="sigStats"></div>
@@ -328,7 +352,8 @@ const KEY='stocklab-flux-v1';
 let simple=false;
 let C={coin:'BTC',wh:{},up:70,dn:30,cc:'',ak:'',sig:[],draw:{},ctf:'15m',ind:{bb:false,rsi:true,macd:false,wh:true,walls:true,mine:true,lal:true}};
 try{Object.assign(C,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+let lastLinesSig='';const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}
+  try{if(C.gh&&C.gh.tok&&C.ra&&C.ra.lines&&typeof collectLines==='function'){const sig=JSON.stringify(collectLines().map(l=>l.id));if(sig!==lastLinesSig){if(lastLinesSig)raLater();lastLinesSig=sig}}}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dec=p=>p>=1000?2:p>=10?3:p>=1?4:p>=.01?5:p>=.0001?6:8;
@@ -870,8 +895,70 @@ function renderReport(){$('repDate').textContent=new Date().toLocaleDateString('
 $('bRep').onclick=async e=>{const txt=`Rapport Stock Lab Flux du ${new Date().toLocaleDateString('fr-FR')}\n`+reportData().map(([k,v])=>`- ${k} : ${v}`).join('\n');
   try{await navigator.clipboard.writeText(txt);e.target.textContent='Copié !'}catch(err){e.target.textContent='Copie impossible'}setTimeout(()=>e.target.textContent='Copier le rapport',2000)};
 
+
+/* ===== Alertes 24 h/24 : robot GitHub + notifications push ===== */
+C.ra=Object.assign({alerts:[],lines:true},C.ra||{});C.gh=Object.assign({tok:'',repo:'Simon07082007/stock-lab-flux'},C.gh||{});
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const pushOK=()=>'serviceWorker'in navigator&&'PushManager'in window&&location.protocol==='https:';
+async function gh(path,opt={}){const r=await fetch('https://api.github.com/repos/'+C.gh.repo+path,{...opt,headers:{Authorization:'Bearer '+C.gh.tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+  if(r.status===404)return null;if(!r.ok)throw new Error(r.status===401?'clé GitHub refusée':r.status===403?'droits insuffisants sur la clé GitHub':'GitHub '+r.status);return r.status===204?{}:r.json()}
+async function ghGet(file,ref){const d=await gh('/contents/'+file+(ref?'?ref='+ref:''));if(!d)return null;return{sha:d.sha,obj:JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g,'')))))}}
+async function ghPut(file,obj,sha,msg){return gh('/contents/'+file,{method:'PUT',body:JSON.stringify({message:msg,content:btoa(unescape(encodeURIComponent(JSON.stringify(obj,null,1)))),sha:sha||undefined})})}
+let raMsg='',raState=null,raBusy=false;
+function collectLines(){const L=[];for(const coin in C.draw)for(const d of C.draw[coin]){if(d.k!=='hline'&&d.k!=='line')continue;
+  L.push({id:`${coin}-${d.k}-${(+d.p1).toPrecision(8)}-${d.t1||0}-${d.p2||0}`,s:coin,k:d.k,p1:d.p1,t1:d.t1||0,p2:d.p2??d.p1,t2:d.t2||0})}return L}
+async function raSync(){if(!C.gh.tok||raBusy)return;raBusy=true;
+  try{const f=await ghGet('robot/alertes.json');const cfg=f?f.obj:{};
+    if(!cfg.vapidPublic&&C.vapid?.pub)cfg.vapidPublic=C.vapid.pub;
+    cfg.site='https://'+C.gh.repo.split('/')[0].toLowerCase()+'.github.io';cfg.app=location.href.split('#')[0];
+    cfg.subs=(cfg.subs||[]).filter(x=>!C.sub||x.endpoint!==C.sub.endpoint);if(C.sub)cfg.subs.push(C.sub);
+    cfg.alerts=C.ra.alerts;cfg.lines=C.ra.lines?collectLines():[];cfg.updated=Date.now();
+    await ghPut('robot/alertes.json',cfg,f&&f.sha,'Alertes Stock Lab mises à jour');raMsg='Alertes envoyées au robot ✓';
+  }catch(e){raMsg='Envoi au robot impossible : '+e.message}raBusy=false;renderRA()}
+let raT=0;const raLater=()=>{clearTimeout(raT);raT=setTimeout(raSync,1500)};
+async function raPull(){if(!C.gh.tok)return;try{const f=await ghGet('robot/alertes.json');if(f){if(f.obj.vapidPublic&&(!C.vapid||C.vapid.pub!==f.obj.vapidPublic))C.vapid={pub:f.obj.vapidPublic,priv:C.vapid&&C.vapid.pub===f.obj.vapidPublic?C.vapid.priv:'',shown:true};
+    if(Array.isArray(f.obj.alerts))C.ra.alerts=f.obj.alerts;save()}
+  const e=await ghGet('etat.json','robot-etat');raState=e?e.obj:null}catch(err){raMsg=err.message}renderRA()}
+async function raConnect(){C.gh.tok=$('raTok').value.trim();if($('raRepo').value.trim())C.gh.repo=$('raRepo').value.trim();save();raMsg='Connexion à GitHub…';renderRA();
+  try{const r=await gh('');if(!r)throw new Error('dépôt introuvable');raMsg='GitHub connecté ✓';await raPull();await raSync()}catch(e){raMsg='Connexion impossible : '+e.message;renderRA()}}
+async function raEnable(){if(!pushOK()){raMsg='Les notifications 24 h/24 marchent seulement dans l\'appli en ligne (adresse github.io).';return renderRA()}
+  try{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}
+    const perm=await Notification.requestPermission();if(perm!=='granted'){raMsg='Notifications refusées : autorise-les dans les réglages de Chrome pour ce site.';return renderRA()}
+    if(C.gh.tok)await raPull();
+    if(!C.vapid||!C.vapid.pub){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+      C.vapid={pub:b64u(await crypto.subtle.exportKey('raw',kp.publicKey)),priv:(await crypto.subtle.exportKey('jwk',kp.privateKey)).d,shown:false};save()}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(sub){const k=sub.options&&sub.options.applicationServerKey?b64u(sub.options.applicationServerKey):'';if(k&&k!==C.vapid.pub){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(C.vapid.pub)});
+    C.sub=sub.toJSON();save();raMsg='Notifications activées sur cet appareil ✓';renderRA();await raSync()}
+  catch(e){raMsg='Activation impossible : '+e.message;renderRA()}}
+async function raRun(){try{await gh('/actions/workflows/robot.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main'})});raMsg='Robot lancé : la vérification arrive d\'ici 1 à 2 minutes.'}catch(e){raMsg='Lancement impossible : '+e.message}renderRA()}
+function renderRA(){const ok1=!!C.gh.tok,ok2=!!C.sub,needKey=C.vapid&&C.vapid.priv&&!C.vapid.shown;
+  const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'à l\'instant':m<60?`il y a ${m} min`:`il y a ${Math.round(m/60)} h`};
+  $('raSetup').innerHTML=(pushOK()?'':'<p class="sub">Ouvre l\'appli depuis son adresse en ligne (github.io) pour activer les notifications 24 h/24.</p>')+
+   `<div class="step"><span class="num ${ok1?'ok':''}">${ok1?'✓':'1'}</span><div><p><b>Connecter ton GitHub</b> ${ok1?'<span class="mut">· connecté à '+esc(C.gh.repo)+'</span>':''}</p>${ok1?'<button class="btn2" id="raDisc" type="button">Changer de clé</button>':`<div class="row2"><input id="raTok" type="password" placeholder="Clé GitHub (github_pat_…)" autocomplete="off"><input id="raRepo" value="${esc(C.gh.repo)}" aria-label="Dépôt"><button class="btn" id="raCon" type="button">Connecter</button></div>`}</div></div>`+
+   `<div class="step"><span class="num ${ok2?'ok':''}">${ok2?'✓':'2'}</span><div><p><b>Activer les notifications Stock Lab</b> ${ok2?'<span class="mut">· activées sur cet appareil</span>':''}</p><button class="${ok2?'btn2':'btn'}" id="raEn" type="button">${ok2?'Réactiver':'Activer les notifications'}</button></div></div>`+
+   (needKey?`<div class="step"><span class="num">3</span><div><p><b>Donner la clé secrète au robot</b> (une seule fois). Sur GitHub : Settings → Secrets and variables → Actions → New repository secret. Nom : <b>VAPID_PRIVATE</b>, valeur :</p><div id="raKey">${esc(C.vapid.priv)}</div><div class="row2" style="margin-top:8px"><button class="btn2" id="raCopy" type="button">Copier la clé</button><button class="btn" id="raDone" type="button">C'est fait</button></div></div></div>`:'')+
+   (ok1&&ok2&&!needKey?`<div class="row2"><button class="btn2" id="raRun" type="button">Lancer une vérification maintenant</button><button class="btn2" id="raRef" type="button">Actualiser l'état du robot</button></div>`:'');
+  const L=C.ra.alerts,lines=C.ra.lines?collectLines():[];
+  $('raList').innerHTML=(L.length?L.map((a,i)=>{const f=raState&&raState.fired&&raState.fired[a.id];return`<div class="ral"><span><b>${esc(a.s)}</b> ${a.d==='>'?'au-dessus de':'en dessous de'} <b>${fp(a.px)} $</b><br><span class="${f?'up':'mut'}" style="font-size:12px">${f?'Atteint le '+new Date(f).toLocaleString('fr-FR')+' · notification envoyée':'Surveillé 24 h/24'}</span></span><button data-rdel="${i}" type="button">Supprimer</button></div>`}).join(''):'<p class="sub">Aucun seuil pour l\'instant. Ajoute-en un ci-dessus.</p>')+
+    (lines.length?`<p class="sub">+ ${lines.length} ligne${lines.length>1?'s':''} tracée${lines.length>1?'s':''} surveillée${lines.length>1?'s':''}.</p>`:'');
+  $('raStatus').innerHTML=esc(raMsg)+(raState?` · Robot : dernier rapport ${ago(raState.lastWrite||raState.last)}${raState.err?' · <b class="dn">'+esc(raState.err)+'</b>':''}`:(ok1?' · Le robot n\'a pas encore tourné.':''));
+  $('raLines').checked=!!C.ra.lines;
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('raCon',raConnect);on('raEn',raEnable);on('raRun',raRun);on('raRef',raPull);
+  on('raDisc',()=>{C.gh.tok='';save();renderRA()});
+  on('raCopy',async e=>{try{await navigator.clipboard.writeText(C.vapid.priv);e.target.textContent='Copiée !'}catch(err){e.target.textContent='Sélectionne la clé et copie-la'}});
+  on('raDone',()=>{C.vapid.shown=true;save();renderRA();raSync()});}
+$('raCoin').innerHTML=COINS.map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('');
+$('raForm').onsubmit=e=>{e.preventDefault();const px=+$('raPx').value;if(!(px>0))return;const a={id:Date.now().toString(36),s:$('raCoin').value,d:$('raDir').value,px};C.ra.alerts.push(a);save();$('raPx').value='';
+  if(!C.gh.tok)raMsg='Seuil enregistré. Connecte ton GitHub (étape 1) pour que le robot le surveille.';renderRA();raLater()};
+$('raList').onclick=e=>{const i=e.target.dataset.rdel;if(i==null)return;C.ra.alerts.splice(+i,1);save();renderRA();raLater()};
+$('raLines').onchange=e=>{C.ra.lines=e.target.checked;save();renderRA();raLater()};
+
 /* interface */
-function fillCoins(){const v=C.coin;$('coin').innerHTML=`<optgroup label="Mes cryptos">${BASE_COINS.map(c=>`<option value="${c.s}">${c.s}/USDT</option>`).join('')}</optgroup>`+(COINS.length>BASE_COINS.length?`<optgroup label="Les plus échangées">${COINS.slice(BASE_COINS.length).map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('')}</optgroup>`:'');$('coin').value=v;if($('coin').value!==v){C.coin='BTC';$('coin').value='BTC'}}
+function fillCoins(){if($('raCoin'))$('raCoin').innerHTML=COINS.map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('');const v=C.coin;$('coin').innerHTML=`<optgroup label="Mes cryptos">${BASE_COINS.map(c=>`<option value="${c.s}">${c.s}/USDT</option>`).join('')}</optgroup>`+(COINS.length>BASE_COINS.length?`<optgroup label="Les plus échangées">${COINS.slice(BASE_COINS.length).map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('')}</optgroup>`:'');$('coin').value=v;if($('coin').value!==v){C.coin='BTC';$('coin').value='BTC'}}
 fillCoins();
 function resetCoin(){for(const k in X)X[k]=0;scoreS=null;trendReady=false;$('tfs').innerHTML='<p class="sub">Chargement…</p>';$('trendV').textContent='—';$('lsr').textContent='—';$('fund').textContent='—';
   if(chart){for(const x of[cs,ln,vs,m7,m25])x.setData([]);if(bbU)for(const x of[bbU,bbM,bbL,rsiS,macdL,macdS,macdH])x.setData([]);cs.setMarkers([]);ln.setMarkers([]);chMsg('Chargement de '+C.coin+'…')}
@@ -898,6 +985,7 @@ $('bMode').onclick=()=>{C.full=!simple?false:true;save();updSimple();window.scro
 mq.addEventListener?mq.addEventListener('change',()=>updSimple()):mq.addListener(()=>updSimple());
 updSimple(true);
 initChart();initInd();applyMode();initLegend();
+renderRA();raPull();setInterval(()=>{if(C.gh.tok)raPull()},5*6e4);
 resetCoin();renderSig();
 setInterval(()=>{flowCalc();bookCalc();scoreCalc()},1000);
 setInterval(sigCheck,5000);setInterval(deepPoll,5000);setTimeout(deepPoll,1500);setInterval(()=>loadBars(false),5000);
