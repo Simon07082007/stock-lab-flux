@@ -338,7 +338,7 @@ td.w{white-space:normal;min-width:260px}
 </section>
 
 <section class="card" id="jrCard" data-tab="l">
-  <h2>Journal des signaux <small class="adv desc">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · maintenu 1 min pour confirmer · résultat mesuré 1 h après</small></h2>
+  <h2>Journal des signaux <small class="adv desc">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · sur les 100 cryptos du scanner (confirmé sur 2 passages) et la crypto ouverte · résultat mesuré 1 h après</small></h2>
   <div class="stats" id="sigStats"></div>
   <div id="sigBy"></div><div class="scroll"><table><thead><tr><th>Date</th><th>Crypto</th><th>Signal</th><th>Score</th><th>Prix</th><th>Après 1 h</th><th>Raisons</th></tr></thead><tbody id="sigT"></tbody></table></div>
 </section>
@@ -642,11 +642,11 @@ function renderSig(){
   $('sigStats').innerHTML=[['Signaux',C.sig.length],['Vérifiés après 1 h',d.length],['Justes',dec?Math.round(ok/dec*100)+' %':'—',`${ok} juste${ok>1?'s':''} · ${ko} faux · ${nt} neutre${nt>1?'s':''}`]].map(([l,v,x])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b>${x?`<span>${esc(x)}</span>`:''}</div>`).join('');
   const by={};for(const g of d){const r=sigRes(g);if(r==='neutre')continue;const k=g.s+'|'+g.side;(by[k]=by[k]||{s:g.s,side:g.side,ok:0,n:0}).n++;if(r==='juste')by[k].ok++}
   const bl=Object.values(by).sort((a,b)=>b.n-a.n);
-  $('sigBy').innerHTML=(dec<SIGMIN?`<p class="mut">⚠️ Seulement ${dec} signal${dec>1?'aux':''} tranché${dec>1?'s':''} sur ${SIGMIN} minimum : le pourcentage ne veut encore rien dire. Un mouvement de moins de ±${NEUTRE.toLocaleString('fr-FR')} % après 1 h compte comme neutre (bruit + frais).</p>`:'')+
+  $('sigBy').innerHTML=(dec<SIGMIN?`<p class="mut">⚠️ Seulement ${dec} ${dec>1?'signaux':'signal'} tranché${dec>1?'s':''} sur ${SIGMIN} minimum : le pourcentage ne veut encore rien dire. Un mouvement de moins de ±${NEUTRE.toLocaleString('fr-FR')} % après 1 h compte comme neutre (bruit + frais).</p>`:'')+
     (bl.length?`<p class="mut">Par crypto : ${bl.map(o=>`<b>${o.s}</b> ${o.side==='buy'?'acheteur':'vendeur'} ${o.ok}/${o.n}`).join(' · ')}</p>`:'');
   const lab={juste:['up','juste'],faux:['dn','faux'],neutre:['mut','neutre']};
   $('sigT').innerHTML=C.sig.length?C.sig.slice(0,100).map(g=>{const r=sigRes(g),c=r?lab[r]:['mut',''];
-    return `<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'?' <span class="mut">· robot</span>':''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${c[0]}">${g.done?`${pc(g.r)} · ${c[1]}`:'en attente'}</td><td class="w">${esc((g.why||[]).join(' ; '))}${g.con&&g.con.length?` <span class="mut">· mais ${esc(g.con.join(' ; '))}</span>`:''}</td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.</td></tr>';
+    return `<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'||g.src==='scanner'?` <span class="mut">· ${g.src}</span>`:''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${c[0]}">${g.done?`${pc(g.r)} · ${c[1]}`:'en attente'}</td><td class="w">${esc((g.why||[]).join(' ; '))}${g.con&&g.con.length?` <span class="mut">· mais ${esc(g.con.join(' ; '))}</span>`:''}</td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.</td></tr>';
 }
 
 
@@ -875,12 +875,23 @@ async function scanAll(){if(scanBusy)return;scanBusy=true;
   await loadUniverse();
   const batch=[];const n=Math.min(COINS.length,18);for(let k=0;k<n;k++){batch.push(COINS[scanPtr%COINS.length]);scanPtr++}
   if(!batch.some(c=>c.s===C.coin)&&COINS.some(c=>c.s===C.coin))batch.push(coinObj());
-  for(const c of batch){try{SC[c.s]=await scanOne(c.s)}catch(e){}}
+  for(const c of batch){try{SC[c.s]=await scanOne(c.s);scanSig(c.s)}catch(e){}}
   const held=Object.keys(loadS().hold).filter(s=>!SC[s]);
   for(const s of held){try{const d=await rest(`/ticker/price?symbol=${s}USDT`);SC[s]={p:+d.price,extra:true}}catch(e){}}
   scanBusy=false;renderScan();lineAlerts();}
 function spark(a){if(!a||a.length<2)return'';const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1,up=a[a.length-1]>=a[0];
   return`<svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="${up?'#0ecb81':'#f6465d'}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(26-(v-mn)/r*24).toFixed(1)}`).join(' ')}"/></svg>`}
+const scanHold={},SCTXT=[['f','les acheteurs pressés dominent','les vendeurs pressés dominent'],['t','la tendance est haussière sur plusieurs unités de temps','la tendance est baissière sur plusieurs unités de temps'],['b','plus d\'ordres d\'achat en attente que de vente','plus d\'ordres de vente en attente que d\'achat']];
+function scanSig(s){const r=SC[s];if(demo||!r||r.demo||r.score==null||!r.p)return;
+  const side=r.score>=C.up?'buy':r.score<=C.dn?'sell':null;
+  if(!side){delete scanHold[s];return}
+  if(!scanHold[s]||scanHold[s].side!==side){scanHold[s]={side,n:1};return}
+  if(++scanHold[s].n<2)return;
+  const now=Date.now();if(C.sig.find(g=>g.s===s&&!g.done&&now-g.t<18e5))return;
+  const L=SCTXT.filter(([k])=>Math.abs(r[k])>.1).sort((a,b)=>Math.abs(r[b[0]])-Math.abs(r[a[0]])).map(([k,u,d])=>({t:r[k]>0?u:d,up:r[k]>0}));
+  const pro=L.filter(o=>o.up===(side==='buy')).map(o=>o.t),con=L.filter(o=>o.up!==(side==='buy')).map(o=>o.t);
+  C.sig.unshift({id:s+'-'+now,t:now,s,side,score:r.score,px:r.p,why:pro,con,src:'scanner'});C.sig=C.sig.slice(0,300);delete scanHold[s];save();pushLater();renderSig();
+  notify(`${s} : signal ${side==='buy'?'acheteur':'vendeur'} (score ${r.score}) à ${fp(r.p)} $ · scanner`)}
 let scanAllRows=false;
 function renderScan(){const rows=COINS.filter(c=>SC[c.s]&&!SC[c.s].extra&&COINS.includes(c)).map(c=>({s:c.s,...SC[c.s]})).sort((a,b)=>b.score-a.score);
   if(!rows.length)return;const shown=scanAllRows?rows:rows.slice(0,5).concat(rows.length>10?rows.slice(-5):rows.slice(5));

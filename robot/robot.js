@@ -45,12 +45,38 @@ async function score(s) {
   return SCORES[s] = { sc, price: +k15[k15.length - 1][4], why };
 }
 
+// Les 100 cryptos les plus échangées (mêmes exclusions que le scanner de l'appli).
+const EXCL = /^(USDC|FDUSD|TUSD|USDP|DAI|BUSD|EUR|AEUR|EURI|USDE|USD1|RLUSD|PYUSD|BFUSD|XUSD|PAXG|XAUT|WBTC|WBETH|BNSOL|STETH|WSTETH|BETH)$/;
+let UNIV = null;
+async function universe() {
+  if (UNIV) return UNIV;
+  try {
+    const all = await bn('/ticker/24hr'); const out = [];
+    for (const x of all) {
+      if (!x.symbol.endsWith('USDT')) continue; const s = x.symbol.slice(0, -4), lp = +x.lastPrice, hi = +x.highPrice, lo = +x.lowPrice;
+      if (!s || EXCL.test(s) || /USD|EUR|GBP|TRY|BRL/.test(s) || (/(UP|DOWN|BULL|BEAR)$/.test(s) && s.length > 4)) continue;
+      if (+x.quoteVolume <= 0 || lp <= 0) continue;
+      if (lp > .97 && lp < 1.03 && (Math.abs(+x.priceChangePercent) < .5 || (lo > 0 && hi / lo < 1.02))) continue;
+      out.push([s, +x.quoteVolume]); PRICES[s] = lp;
+    }
+    UNIV = out.sort((a, b) => b[1] - a[1]).slice(0, 100).map(x => x[0]);
+  } catch (e) { console.log('Liste des cryptos impossible', e.message); UNIV = []; }
+  return UNIV;
+}
+// Calcule les scores en parallèle (6 à la fois) pour rester rapide.
+async function scoreAll(list) {
+  let i = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => { while (i < list.length) { const s = list[i++]; try { await score(s); } catch (e) { SCORES[s] = null; } } }));
+}
+
 async function runUser(doc) {
   const u = doc.data(), uid = doc.id, sref = doc.ref.collection('robot').doc('state');
   const data = u.data || {}, ra = data.ra || {}, set = data.settings || {};
   const UP = +set.up || 70, DN = +set.dn || 30;
   const alerts = ra.alerts || [], lines = ra.lines === false ? [] : (u.lines || []);
-  const watch = (u.watch || []).slice(0, 15), sigOn = ra.signals !== false;
+  const watch = [...new Set([...(u.watch || []), ...(await universe())])], sigOn = ra.signals !== false;
+  if (sigOn) await scoreAll(watch);
+  const appSig = data.sig || [];
   let tokens = [...new Set(u.tokens || [])];
   const snap = await sref.get(); const st = snap.exists ? snap.data() : {};
   for (const k of ['sides', 'fired', 'pend']) st[k] = st[k] || {};
@@ -81,17 +107,20 @@ async function runUser(doc) {
     if (prev && prev !== side) await notify(`${l.s} a ${side > 0 ? 'franchi à la hausse' : 'cassé à la baisse'} ta ligne`, `${l.k === 'hline' ? 'Ligne horizontale' : 'Ligne de tendance'} à ${fmt(v)} $ · prix ${fmt(p)} $`, 'ligne-' + l.id);
     st.sides[l.id] = side;
   }
+  let sent = 0; const extra = [];
   if (sigOn) for (const s of watch) {
-    let r; try { r = await score(s); } catch (e) { console.log('Score impossible', s, e.message); continue; }
+    const r = SCORES[s]; if (!r) continue;
     const side = r.sc >= UP ? 'buy' : r.sc <= DN ? 'sell' : null;
     if (!side) { delete st.pend[s]; continue; }
     if (!st.pend[s] || st.pend[s].side !== side) { st.pend[s] = { side, t: Date.now() }; continue; }
-    if (st.sig.find(g => g.s === s && !g.done && Date.now() - g.t < 18e5)) continue;
+    if ([...st.sig, ...appSig].find(g => g.s === s && !g.done && Date.now() - g.t < 18e5)) continue;
     const px = (await price(s)) || r.price;
     const pro = r.why.filter(x => x.up === (side === 'buy')).map(x => x.t), con = r.why.filter(x => x.up !== (side === 'buy')).map(x => x.t);
     st.sig.unshift({ id: `r-${s}-${Date.now()}`, t: Date.now(), s, side, score: r.sc, px, why: pro, con, src: 'robot' }); delete st.pend[s];
-    await notify(`Signal ${side === 'buy' ? 'acheteur' : 'vendeur'} ${s} (score ${r.sc})`, `Prix ${fmt(px)} $ · ${pro.join(' ; ')}${con.length ? ` · mais ${con.join(' ; ')}` : ''}`, 'sig-' + s);
+    if (++sent <= 3) await notify(`Signal ${side === 'buy' ? 'acheteur' : 'vendeur'} ${s} (score ${r.sc})`, `Prix ${fmt(px)} $ · ${pro.join(' ; ')}${con.length ? ` · mais ${con.join(' ; ')}` : ''}`, 'sig-' + s);
+    else extra.push(s);
   }
+  if (extra.length) await notify(`${extra.length} autre${extra.length > 1 ? 's' : ''} ${extra.length > 1 ? 'signaux' : 'signal'}`, extra.join(', ') + ' · détails dans le journal', 'sig-extra');
   for (const g of st.sig) {
     if (g.done || Date.now() - g.t < 36e5) continue;
     try { const k = await bn(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t + 36e5}&limit=1`); if (k.length) { const p = +k[0][4]; Object.assign(g, { done: 1, after: p, r: (p / g.px - 1) * 100 }); g.ok = g.side === 'buy' ? g.r > 0 : g.r < 0; } } catch (e) {}
