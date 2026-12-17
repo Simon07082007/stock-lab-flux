@@ -340,7 +340,7 @@ td.w{white-space:normal;min-width:260px}
 <section class="card" id="jrCard" data-tab="l">
   <h2>Journal des signaux <small class="adv desc">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · maintenu 1 min pour confirmer · résultat mesuré 1 h après</small></h2>
   <div class="stats" id="sigStats"></div>
-  <div class="scroll"><table><thead><tr><th>Date</th><th>Crypto</th><th>Signal</th><th>Score</th><th>Prix</th><th>Après 1 h</th><th>Raisons</th></tr></thead><tbody id="sigT"></tbody></table></div>
+  <div id="sigBy"></div><div class="scroll"><table><thead><tr><th>Date</th><th>Crypto</th><th>Signal</th><th>Score</th><th>Prix</th><th>Après 1 h</th><th>Raisons</th></tr></thead><tbody id="sigT"></tbody></table></div>
 </section>
 
 <style>
@@ -601,7 +601,10 @@ function renderNews(){
 /* score */
 const CMP=[['flow','Flux d\'ordres',.25],['whale','Baleines',.2],['trend','Tendance',.25],['book','Carnet d\'ordres',.15],['sent','Actualités et sentiment',.1],['lev','Traders à levier',.05]];
 const TXT={flow:['les acheteurs pressés dominent','les vendeurs pressés dominent'],whale:['les baleines achètent','les baleines vendent'],trend:['la tendance est haussière sur plusieurs unités de temps','la tendance est baissière sur plusieurs unités de temps'],book:['plus d\'ordres d\'achat en attente que de vente','plus d\'ordres de vente en attente que d\'achat'],sent:['les actualités et le sentiment sont favorables','les actualités et le sentiment sont défavorables'],lev:['les gros traders à levier sont plutôt équilibrés ou trop de vendeurs risquent d\'être forcés de racheter','trop de gros traders parient dans le même sens ou le financement est en surchauffe : risque de liquidations']};
-let score=50,scoreS=null,reasons=[],sigHold=null;
+let score=50,scoreS=null,reasons=[],reasonsS=[],sigHold=null;
+const NEUTRE=0.2; // en dessous de ±0,2 % après 1 h, le mouvement est du bruit (et ne couvre pas les frais)
+const sigRes=g=>!g.done?null:Math.abs(g.r)<NEUTRE?'neutre':(g.side==='buy'?g.r>0:g.r<0)?'juste':'faux';
+const SIGMIN=30;
 function scoreCalc(){
   if(!trendReady||!price){$('score').textContent='—';$('verdict').textContent='Analyse de '+C.coin+'…';$('verdict').className='mut';$('garc').setAttribute('stroke-dasharray','0 100');return}
   let s=0;for(const[k,,w]of CMP)s+=w*X[k];const raw=clamp(50+50*s*1.4,0,100);scoreS=scoreS==null?raw:scoreS*.9+raw*.1;score=Math.round(scoreS);
@@ -610,31 +613,40 @@ function scoreCalc(){
   $('verdict').textContent=demo?'Simulé : ne pas utiliser':v[0];if(demo)v[1]='mut';$('verdict').className=v[1];
   $('garc').setAttribute('stroke-dasharray',`${score} 100`);$('garc').setAttribute('stroke',score>=58?'#0ecb81':score<=42?'#f6465d':'#fcd535');
   $('comp').innerHTML=CMP.map(([k,l])=>{const x=X[k],w=Math.abs(x)*50;return`<div class="cr"><span class="mut">${l}</span><div class="track"><i style="${x>=0?`left:50%;width:${w}%;background:var(--up)`:`right:50%;width:${w}%;background:var(--dn)`}"></i></div><b class="${x>.05?'up':x<-.05?'dn':''}">${x>0?'+':''}${Math.round(x*100)}</b></div>`}).join('');
-  reasons=CMP.map(([k,,w])=>({k,c:w*X[k]})).filter(o=>Math.abs(o.c)>.01).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).slice(0,3).map(o=>TXT[o.k][o.c>0?0:1]);
+  reasonsS=CMP.map(([k,,w])=>({k,c:w*X[k]})).filter(o=>Math.abs(o.c)>.01).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).map(o=>({t:TXT[o.k][o.c>0?0:1],up:o.c>0}));
+  reasons=reasonsS.slice(0,3).map(o=>o.t);
   $('why').innerHTML=reasons.length?reasons.map(r=>`<li>${esc(r[0].toUpperCase()+r.slice(1))}</li>`).join(''):'<li class="mut">Pas de signal marqué pour l\'instant.</li>';
   if(price){$('price').textContent=fp(price)+' $';document.title=`${score} · ${C.coin} ${fp(price)} · Stock Lab Flux`}
 }
 
 /* signaux */
 let warm=Date.now()+9e4;
+const sigBusy=new Set();
 function verifySig(){const now=Date.now();
-  if(!demo)for(const g of C.sig){if(g.done||g.chk||now-g.t<36e5)continue;g.chk=1;
-    rest(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t+36e5}&limit=1`).then(k=>{if(!k.length)return;const p=+k[0][4];g.done=1;g.after=p;g.r=(p/g.px-1)*100;g.ok=g.side==='buy'?g.r>0:g.r<0;delete g.chk;save();pushLater();renderSig()}).catch(()=>{delete g.chk})}
+  if(!demo)for(const g of C.sig){if(g.chk)delete g.chk;const id=g.id||g.s+'-'+g.t;if(g.done||sigBusy.has(id)||now-g.t<36e5)continue;sigBusy.add(id);
+    rest(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t+36e5}&limit=1`).then(k=>{if(!k.length)return;const p=+k[0][4];g.done=1;g.after=p;g.r=(p/g.px-1)*100;g.ok=g.side==='buy'?g.r>0:g.r<0;save();pushLater();renderSig()}).catch(()=>{}).finally(()=>sigBusy.delete(id))}
 }
 function sigCheck(){verifySig();
   if(!price||!trendReady||Date.now()<warm)return;const now=Date.now(),open=C.sig.find(g=>g.s===C.coin&&!g.done&&now-g.t<18e5);
   const raw=score>=C.up?'buy':score<=C.dn?'sell':null;
   if(raw){if(!sigHold||sigHold.side!==raw)sigHold={side:raw,t:now}}else sigHold=null;
   const side=sigHold&&now-sigHold.t>=6e4?sigHold.side:null;
-  if(side&&!open){C.sig.unshift({id:C.coin+'-'+now,t:now,s:C.coin,side,score,px:price,why:reasons.slice()});C.sig=C.sig.slice(0,300);save();pushLater();
+  if(side&&!open){{const pro=reasonsS.filter(o=>o.up===(side==='buy')).slice(0,3).map(o=>o.t),con=reasonsS.filter(o=>o.up!==(side==='buy')).slice(0,2).map(o=>o.t);
+    C.sig.unshift({id:C.coin+'-'+now,t:now,s:C.coin,side,score,px:price,why:pro,con})}C.sig=C.sig.slice(0,300);save();pushLater();
     notify(`${C.coin} : signal ${side==='buy'?'acheteur':'vendeur'} (score ${score}) à ${fp(price)} $ · ${reasons[0]||''}`)}
 
   renderSig();
 }
 function renderSig(){
-  const d=C.sig.filter(g=>g.done),ok=d.filter(g=>g.ok).length;
-  $('sigStats').innerHTML=[['Signaux',C.sig.length],['Vérifiés après 1 h',d.length],['Justes',d.length?Math.round(ok/d.length*100)+' %':'—']].map(([l,v])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b></div>`).join('');
-  $('sigT').innerHTML=C.sig.length?C.sig.slice(0,100).map(g=>`<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'?' <span class="mut">· robot</span>':''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${g.done?(g.ok?'up':'dn'):'mut'}">${g.done?`${pc(g.r)} · ${g.ok?'juste':'faux'}`:'en attente'}</td><td class="w">${esc(g.why.join(' ; '))}</td></tr>`).join(''):'<tr><td colspan="7" class="mut">Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.</td></tr>';
+  const d=C.sig.filter(g=>g.done),R=d.map(sigRes),ok=R.filter(x=>x==='juste').length,ko=R.filter(x=>x==='faux').length,nt=R.filter(x=>x==='neutre').length,dec=ok+ko;
+  $('sigStats').innerHTML=[['Signaux',C.sig.length],['Vérifiés après 1 h',d.length],['Justes',dec?Math.round(ok/dec*100)+' %':'—',`${ok} juste${ok>1?'s':''} · ${ko} faux · ${nt} neutre${nt>1?'s':''}`]].map(([l,v,x])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b>${x?`<span>${esc(x)}</span>`:''}</div>`).join('');
+  const by={};for(const g of d){const r=sigRes(g);if(r==='neutre')continue;const k=g.s+'|'+g.side;(by[k]=by[k]||{s:g.s,side:g.side,ok:0,n:0}).n++;if(r==='juste')by[k].ok++}
+  const bl=Object.values(by).sort((a,b)=>b.n-a.n);
+  $('sigBy').innerHTML=(dec<SIGMIN?`<p class="mut">⚠️ Seulement ${dec} signal${dec>1?'aux':''} tranché${dec>1?'s':''} sur ${SIGMIN} minimum : le pourcentage ne veut encore rien dire. Un mouvement de moins de ±${NEUTRE.toLocaleString('fr-FR')} % après 1 h compte comme neutre (bruit + frais).</p>`:'')+
+    (bl.length?`<p class="mut">Par crypto : ${bl.map(o=>`<b>${o.s}</b> ${o.side==='buy'?'acheteur':'vendeur'} ${o.ok}/${o.n}`).join(' · ')}</p>`:'');
+  const lab={juste:['up','juste'],faux:['dn','faux'],neutre:['mut','neutre']};
+  $('sigT').innerHTML=C.sig.length?C.sig.slice(0,100).map(g=>{const r=sigRes(g),c=r?lab[r]:['mut',''];
+    return `<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'?' <span class="mut">· robot</span>':''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${c[0]}">${g.done?`${pc(g.r)} · ${c[1]}`:'en attente'}</td><td class="w">${esc((g.why||[]).join(' ; '))}${g.con&&g.con.length?` <span class="mut">· mais ${esc(g.con.join(' ; '))}</span>`:''}</td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.</td></tr>';
 }
 
 
@@ -910,7 +922,7 @@ $('tPos').onclick=e=>{const s=e.target.dataset.close;if(!s)return;const r=tSell(
 /* ===== rapport du jour ===== */
 let wCount=0,wNet=0;
 function reportData(){const d0=new Date();d0.setHours(0,0,0,0);const t0=d0.getTime();
-  const sg=C.sig.filter(g=>g.t>=t0),dn=sg.filter(g=>g.done),ok=dn.filter(g=>g.ok).length;
+  const sg=C.sig.filter(g=>g.t>=t0),dn=sg.filter(g=>g.done),ok=dn.filter(g=>sigRes(g)==='juste').length,dc=dn.filter(g=>sigRes(g)!=='neutre').length;
   const rows=COINS.filter(c=>SC[c.s]&&!SC[c.s].extra).map(c=>({s:c.s,...SC[c.s]}));
   const S=loadS(),jr=S.jr.filter(j=>j.t>=t0),real=jr.reduce((a,j)=>a+(j.pnl||0),0);
   const ns=news.length?news.reduce((a,n)=>a+n.s,0)/news.length:null;
@@ -918,7 +930,7 @@ function reportData(){const d0=new Date();d0.setHours(0,0,0,0);const t0=d0.getTi
   if(rows.length&&!demo){const bc=rows.reduce((a,b)=>b.ch>a.ch?b:a),wc=rows.reduce((a,b)=>b.ch<a.ch?b:a),bs=rows.reduce((a,b)=>b.score>a.score?b:a),ws=rows.reduce((a,b)=>b.score<a.score?b:a),btc=SC.BTC;
     L.push(['Marché',`${btc?`Bitcoin ${pc(btc.ch)} sur 24 h. `:''}Plus forte hausse : ${bc.s} (${pc(bc.ch)}). Plus forte baisse : ${wc.s} (${pc(wc.ch)}).`]);
     L.push(['Flux',`Plus forte pression acheteuse : ${bs.s} (score ${bs.score}). Plus forte pression vendeuse : ${ws.s} (score ${ws.score}).`]);}
-  L.push(['Signaux de l\'IA',sg.length?`${sg.length} signal${sg.length>1?'s':''} aujourd'hui, ${dn.length} vérifié${dn.length>1?'s':''}${dn.length?`, ${Math.round(ok/dn.length*100)} % justes`:''}.`:'Aucun signal aujourd\'hui pour l\'instant.']);
+  L.push(['Signaux de l\'IA',sg.length?`${sg.length} signal${sg.length>1?'s':''} aujourd'hui, ${dn.length} vérifié${dn.length>1?'s':''}${dc?`, ${Math.round(ok/dc*100)} % justes (hors neutres)`:''}.`:'Aucun signal aujourd\'hui pour l\'instant.']);
   if(!demo)L.push([`Baleines ${C.coin}`,wCount?`${wCount} gros ordre${wCount>1?'s':''} depuis l'ouverture de la page, flux net ${fu(wNet)}.`:'Aucun gros ordre depuis l\'ouverture de la page.']);
   L.push(['Actualités',ns==null?'indisponibles.':`ton ${ns>.05?'plutôt positif':ns<-.05?'plutôt négatif':'neutre'}${fg?`, indice peur / cupidité à ${fg.v}`:''}.`]);
   L.push(['Compte fictif',`${jr.length} trade${jr.length>1?'s':''} aujourd'hui, gains réalisés ${fu(real)}.`]);
@@ -944,7 +956,7 @@ function snapData(){return clean({draw:C.draw,sig:C.sig.slice(0,300),ra:C.ra,set
 async function pushNow(){if(!uref)return;try{lastPush=Date.now();
   await uref.set({data:snapData(),lines:C.ra.lines?collectLines():[],watch:WATCH,updated:lastPush,app:location.href.split('#')[0],email:fbUser.email||''},{merge:true})}catch(e){raMsg='Synchronisation impossible : '+e.message;renderRA()}}
 function mergeSig(list,src){let ch=false;for(const g of list||[]){const id=g.id||`${g.s}-${g.t}`;const l=C.sig.find(x=>(x.id||`${x.s}-${x.t}`)===id);
-  if(!l){C.sig.push(Object.assign({},g,{id,src:g.src||src}));ch=true}else if(g.done&&!l.done){Object.assign(l,{done:1,after:g.after,r:g.r,ok:g.ok});ch=true}}
+  if(!l){const n=Object.assign({},g,{id,src:g.src||src});delete n.chk;C.sig.push(n);ch=true}else if(g.done&&!l.done){Object.assign(l,{done:1,after:g.after,r:g.r,ok:g.ok});ch=true}}
   if(ch){C.sig.sort((a,b)=>b.t-a.t);C.sig=C.sig.slice(0,300)}return ch}
 function mergeRemote(r){if(!r)return false;const M=C.mod,R=r.mod||{};let ch=false;
   if((R.draw||0)>(M.draw||0)){C.draw=r.draw||{};M.draw=R.draw;ch=true}

@@ -41,7 +41,7 @@ async function score(s) {
   const t = (tr(k15) + tr(k1h) * 1.3 + tr(k4h) * 1.3) / 3.6;
   const sc = Math.round(clamp(50 + 50 * 1.2 * (.25 * f + .25 * t + .15 * b) / .65, 0, 100));
   const why = [['les acheteurs pressés dominent', 'les vendeurs pressés dominent', f], ['la tendance est haussière', 'la tendance est baissière', t], ["plus d'ordres d'achat en attente", "plus d'ordres de vente en attente", b]]
-    .sort((x, y) => Math.abs(y[2]) - Math.abs(x[2])).filter(x => Math.abs(x[2]) > .1).map(x => x[2] > 0 ? x[0] : x[1]);
+    .sort((x, y) => Math.abs(y[2]) - Math.abs(x[2])).filter(x => Math.abs(x[2]) > .1).map(x => ({ t: x[2] > 0 ? x[0] : x[1], up: x[2] > 0 }));
   return SCORES[s] = { sc, price: +k15[k15.length - 1][4], why };
 }
 
@@ -88,8 +88,9 @@ async function runUser(doc) {
     if (!st.pend[s] || st.pend[s].side !== side) { st.pend[s] = { side, t: Date.now() }; continue; }
     if (st.sig.find(g => g.s === s && !g.done && Date.now() - g.t < 18e5)) continue;
     const px = (await price(s)) || r.price;
-    st.sig.unshift({ id: `r-${s}-${Date.now()}`, t: Date.now(), s, side, score: r.sc, px, why: r.why, src: 'robot' }); delete st.pend[s];
-    await notify(`Signal ${side === 'buy' ? 'acheteur' : 'vendeur'} ${s} (score ${r.sc})`, `Prix ${fmt(px)} $ · ${r.why.join(' ; ')}`, 'sig-' + s);
+    const pro = r.why.filter(x => x.up === (side === 'buy')).map(x => x.t), con = r.why.filter(x => x.up !== (side === 'buy')).map(x => x.t);
+    st.sig.unshift({ id: `r-${s}-${Date.now()}`, t: Date.now(), s, side, score: r.sc, px, why: pro, con, src: 'robot' }); delete st.pend[s];
+    await notify(`Signal ${side === 'buy' ? 'acheteur' : 'vendeur'} ${s} (score ${r.sc})`, `Prix ${fmt(px)} $ · ${pro.join(' ; ')}${con.length ? ` · mais ${con.join(' ; ')}` : ''}`, 'sig-' + s);
   }
   for (const g of st.sig) {
     if (g.done || Date.now() - g.t < 36e5) continue;
