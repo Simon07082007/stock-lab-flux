@@ -307,6 +307,7 @@ canvas{display:block;width:100%;height:110px}
 
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.sigFilt{display:flex;gap:8px;margin:4px 0 12px}.sigFilt .chip{background:var(--pn2);color:var(--mut);border:1px solid transparent;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px}.sigFilt .chip[aria-pressed=true]{color:var(--y);border-color:var(--y)}
 .pnlBox{background:var(--pn2);border-radius:8px;padding:12px;margin:12px 0}.pnlHead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}.pnlHead input{background:var(--bg,#0b0e11);color:inherit;border:1px solid #333;border-radius:6px;padding:4px 6px;min-height:0}.pnlG{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.pnlG div{background:rgba(255,255,255,.03);border-radius:6px;padding:8px}.pnlG span{color:var(--mut);font-size:12px;display:block}.pnlG b{font-size:18px}.pnlCurve svg{width:100%;height:60px;display:block;margin-top:8px}
 .st{background:var(--pn2);border-radius:8px;padding:10px}.st span{color:var(--mut);font-size:12px}.st b{display:block;font-size:20px}
 .scroll{overflow-x:auto}
@@ -340,7 +341,7 @@ td.w{white-space:normal;min-width:260px}
 
 <section class="card" id="jrCard" data-tab="l">
   <h2>Journal des signaux <small class="adv desc">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · sur les 100 cryptos du scanner (confirmé sur 2 passages) et la crypto ouverte · résultat mesuré 1 h après</small></h2>
-  <div class="stats" id="sigStats"></div>
+  <div class="sigFilt"><button type="button" id="sigF1" class="chip">Crypto ouverte : <b id="sigCoin">—</b></button><button type="button" id="sigF0" class="chip">Toutes les cryptos</button></div><div class="stats" id="sigStats"></div>
   <div id="sigPnl" class="pnlBox"><div class="pnlHead"><b>Test de rentabilité</b><span class="mut">Mise fictive par signal <input id="pnlStake" type="number" min="1" step="10" value="100" style="width:80px"> $ · frais <input id="pnlFee" type="number" min="0" step="0.05" value="0.1" style="width:64px"> % par achat ou vente</span></div><div id="pnlBody"></div></div><div id="sigBy"></div><div class="scroll"><table><thead><tr><th>Date</th><th>Crypto</th><th>Signal</th><th>Score</th><th>Prix</th><th>Après 1 h</th><th>Raisons</th></tr></thead><tbody id="sigT"></tbody></table></div>
 </section>
 
@@ -638,12 +639,15 @@ function sigCheck(){verifySig();
 
   renderSig();
 }
+function sigOnly(){try{return localStorage.getItem('slf-sigall')!=='1'}catch(e){return true}}
+function sigList(){return sigOnly()?C.sig.filter(g=>g.s===C.coin):C.sig}
+function sigSetOnly(v){try{localStorage.setItem('slf-sigall',v?'0':'1')}catch(e){}renderSig()}
 function pnlOpts(){let o={stake:100,fee:.1};try{Object.assign(o,JSON.parse(localStorage.getItem('slf-pnl')||'{}'))}catch(e){}return o}
 function pnlSave(){try{localStorage.setItem('slf-pnl',JSON.stringify({stake:Math.max(1,+$('pnlStake').value||100),fee:Math.max(0,+$('pnlFee').value||0)}))}catch(e){}renderSig()}
 // Ce qu'aurait donné chaque signal : on prend la position au prix du signal et on la ferme 1 h après, frais à l'achat et à la vente.
 function sigTrade(g,o){const r=g.side==='buy'?g.r:-g.r;return o.stake*(r/100)-o.stake*o.fee/100*2}
 function renderPnl(){const o=pnlOpts();if(document.activeElement!==$('pnlStake'))$('pnlStake').value=o.stake;if(document.activeElement!==$('pnlFee'))$('pnlFee').value=o.fee;
-  const d=C.sig.filter(g=>g.done&&isFinite(g.r)).slice().sort((a,b)=>a.t-b.t);
+  const d=sigList().filter(g=>g.done&&isFinite(g.r)).slice().sort((a,b)=>a.t-b.t);
   if(!d.length){$('pnlBody').innerHTML='<p class="mut">Le calcul démarre dès qu\'un signal a été vérifié 1 h après.</p>';return}
   const sum=L=>{const v=L.map(g=>sigTrade(g,o)),t=v.reduce((a,b)=>a+b,0),w=v.filter(x=>x>0).length;return{n:v.length,t,avg:v.length?t/v.length:0,w}};
   const all=sum(d),buy=sum(d.filter(g=>g.side==='buy'));
@@ -658,16 +662,16 @@ function renderPnl(){const o=pnlOpts();if(document.activeElement!==$('pnlStake')
     <div><span>Acheteurs seulement (${buy.n})</span>${buy.n?$$(buy.t):'<b>—</b>'}<span>faisable sans vente à découvert</span></div>
     <div><span>Meilleure / pire crypto</span><b style="font-size:14px">${cs[0].k} ${$$(cs[0].t)}</b><br><b style="font-size:14px">${cs[cs.length-1].k} ${$$(cs[cs.length-1].t)}</b></div>
   </div>${curve}<p class="mut" style="font-size:12px;margin-top:8px">Simulation : chaque signal est pris avec ${o.stake} $ au prix du signal et fermé 1 h après. Un signal vendeur compte comme une vente à découvert (gain si le prix baisse), ce qui n'est pas possible sur toutes les plateformes. Aucun argent réel n'est utilisé.${all.n<100?` Il faut au moins 100 signaux vérifiés pour juger (${all.n}/100).`:''}</p>`}
-function renderSig(){renderPnl();
-  const d=C.sig.filter(g=>g.done),R=d.map(sigRes),ok=R.filter(x=>x==='juste').length,ko=R.filter(x=>x==='faux').length,nt=R.filter(x=>x==='neutre').length,dec=ok+ko;
-  $('sigStats').innerHTML=[['Signaux',C.sig.length],['Vérifiés après 1 h',d.length],['Justes',dec?Math.round(ok/dec*100)+' %':'—',`${ok} juste${ok>1?'s':''} · ${ko} faux · ${nt} neutre${nt>1?'s':''}`]].map(([l,v,x])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b>${x?`<span>${esc(x)}</span>`:''}</div>`).join('');
+function renderSig(){const only=sigOnly(),SL=sigList();$('sigCoin').textContent=C.coin;$('sigF1').setAttribute('aria-pressed',only);$('sigF0').setAttribute('aria-pressed',!only);renderPnl();
+  const d=SL.filter(g=>g.done),R=d.map(sigRes),ok=R.filter(x=>x==='juste').length,ko=R.filter(x=>x==='faux').length,nt=R.filter(x=>x==='neutre').length,dec=ok+ko;
+  $('sigStats').innerHTML=[['Signaux',SL.length],['Vérifiés après 1 h',d.length],['Justes',dec?Math.round(ok/dec*100)+' %':'—',`${ok} juste${ok>1?'s':''} · ${ko} faux · ${nt} neutre${nt>1?'s':''}`]].map(([l,v,x])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b>${x?`<span>${esc(x)}</span>`:''}</div>`).join('');
   const by={};for(const g of d){const r=sigRes(g);if(r==='neutre')continue;const k=g.s+'|'+g.side;(by[k]=by[k]||{s:g.s,side:g.side,ok:0,n:0}).n++;if(r==='juste')by[k].ok++}
   const bl=Object.values(by).sort((a,b)=>b.n-a.n);
   $('sigBy').innerHTML=(dec<SIGMIN?`<p class="mut">⚠️ Seulement ${dec} ${dec>1?'signaux':'signal'} tranché${dec>1?'s':''} sur ${SIGMIN} minimum : le pourcentage ne veut encore rien dire. Un mouvement de moins de ±${NEUTRE.toLocaleString('fr-FR')} % après 1 h compte comme neutre (bruit + frais).</p>`:'')+
     (bl.length?`<p class="mut">Par crypto : ${bl.map(o=>`<b>${o.s}</b> ${o.side==='buy'?'acheteur':'vendeur'} ${o.ok}/${o.n}`).join(' · ')}</p>`:'');
   const lab={juste:['up','juste'],faux:['dn','faux'],neutre:['mut','neutre']};
-  $('sigT').innerHTML=C.sig.length?C.sig.slice(0,100).map(g=>{const r=sigRes(g),c=r?lab[r]:['mut',''];
-    return `<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'||g.src==='scanner'?` <span class="mut">· ${g.src}</span>`:''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${c[0]}">${g.done?`${pc(g.r)} · ${c[1]}`:'en attente'}</td><td class="w">${esc((g.why||[]).join(' ; '))}${g.con&&g.con.length?` <span class="mut">· mais ${esc(g.con.join(' ; '))}</span>`:''}</td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.</td></tr>';
+  $('sigT').innerHTML=SL.length?SL.slice(0,100).map(g=>{const r=sigRes(g),c=r?lab[r]:['mut',''];
+    return `<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'||g.src==='scanner'?` <span class="mut">· ${g.src}</span>`:''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${c[0]}">${g.done?`${pc(g.r)} · ${c[1]}`:'en attente'}</td><td class="w">${esc((g.why||[]).join(' ; '))}${g.con&&g.con.length?` <span class="mut">· mais ${esc(g.con.join(' ; '))}</span>`:''}</td></tr>`}).join(''):`<tr><td colspan="7" class="mut">${only&&C.sig.length?`Pas encore de signal sur ${esc(C.coin)}. Clique sur « Toutes les cryptos » pour voir les ${C.sig.length} autres.`:'Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.'}</td></tr>`;
 }
 
 
@@ -919,7 +923,7 @@ function renderScan(){const rows=COINS.filter(c=>SC[c.s]&&!SC[c.s].extra&&COINS.
   $('scan').innerHTML=`<div class="scr h"><span>#</span><span>Crypto</span><span>Prix</span><span>24 h</span><span>Score du flux</span><span>Avis</span><span>24 h (1 h)</span></div>`+shown.map((r)=>{const i=rows.indexOf(r);const v=r.score>=C.up?['Pression acheteuse forte','up']:r.score>=58?['Plutôt acheteur','up']:r.score<=C.dn?['Pression vendeuse forte','dn']:r.score<=42?['Plutôt vendeur','dn']:['Neutre','mut'];
     return`<button class="scr" data-s="${r.s}" aria-current="${r.s===C.coin}"><span class="mut">${i+1}</span><b>${r.s}</b><span>${fp(r.p)} $</span><span class="${r.ch>=0?'up':'dn'}">${pc(r.ch)}</span><span style="display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:center"><b>${r.score}</b><span class="sbar"><i style="width:${r.score}%;background:${r.score>=58?'var(--up)':r.score<=42?'var(--dn)':'var(--y)'}"></i></span></span><span class="${v[1]}">${demo?'Simulé':v[0]}</span><span>${spark(r.sp)}</span></button>`}).join('')+(rows.length>10?`<button class="scr h" id="scanMore" style="cursor:pointer;color:var(--y);justify-content:center;display:flex">${scanAllRows?'Afficher seulement le top 5 et le bas 5':`Afficher les ${rows.length} cryptos`}</button>`:'');
   $('scanInfo').textContent=`${rows.length}/${COINS.length} cryptos analysées · mis à jour à ${new Date().toLocaleTimeString('fr-FR')} · version allégée du score (flux, tendance, carnet) · clique sur une ligne pour l'analyser`;}
-$('pnlStake').oninput=pnlSave;$('pnlFee').oninput=pnlSave;
+$('sigF1').onclick=()=>sigSetOnly(true);$('sigF0').onclick=()=>sigSetOnly(false);$('pnlStake').oninput=pnlSave;$('pnlFee').oninput=pnlSave;
 $('scan').onclick=e=>{if(e.target.closest('#scanMore')){scanAllRows=!scanAllRows;renderScan();return}const b=e.target.closest('[data-s]');if(!b)return;C.coin=b.dataset.s;$('coin').value=C.coin;save();resetCoin();renderScan();window.scrollTo({top:0,behavior:'smooth'})};
 
 /* ===== trading fictif (compte partagé avec Stock Lab Trader) ===== */
@@ -1050,7 +1054,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&fbUser){cl
 /* interface */
 function fillCoins(){if($('raCoin'))$('raCoin').innerHTML=COINS.map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('');const v=C.coin;$('coin').innerHTML=`<optgroup label="Mes cryptos">${BASE_COINS.map(c=>`<option value="${c.s}">${c.s}/USDT</option>`).join('')}</optgroup>`+(COINS.length>BASE_COINS.length?`<optgroup label="Les plus échangées">${COINS.slice(BASE_COINS.length).map(c=>`<option value="${esc(c.s)}">${esc(c.s)}/USDT</option>`).join('')}</optgroup>`:'');$('coin').value=v;if($('coin').value!==v){C.coin='BTC';$('coin').value='BTC'}}
 fillCoins();
-function resetCoin(){for(const k in X)X[k]=0;scoreS=null;trendReady=false;$('tfs').innerHTML='<p class="sub">Chargement…</p>';$('trendV').textContent='—';$('lsr').textContent='—';$('fund').textContent='—';
+function resetCoin(){try{renderSig()}catch(e){}for(const k in X)X[k]=0;scoreS=null;trendReady=false;$('tfs').innerHTML='<p class="sub">Chargement…</p>';$('trendV').textContent='—';$('lsr').textContent='—';$('fund').textContent='—';
   if(chart){for(const x of[cs,ln,vs,m7,m25])x.setData([]);if(bbU)for(const x of[bbU,bbM,bbL,rsiS,macdL,macdS,macdH])x.setData([]);cs.setMarkers([]);ln.setMarkers([]);chMsg('Chargement de '+C.coin+'…')}
   deep={b:[],a:[]};deepOk=false;deepR=null;bookHist=[];sigHold=null;lastAgg=0;wCount=0;wNet=0;trades=[];whales=[];book={b:[],a:[]};price=null;TF={};lev={};wsTry=0;lastMsg=0;warm=Date.now()+9e4;
   $('whales').innerHTML='<p class="sub">En attente du premier gros ordre…</p>';$('wTh').textContent='à partir de '+fu(whTh());$('price').textContent='—';
