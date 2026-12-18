@@ -255,7 +255,7 @@ $('keySave').onclick=()=>{const old=key;key=$('key').value.trim();gkey=$('gkey')
 async function gemini(prompt){
   if(!gkey){openCfg();throw new Error('Ajoute ta clé Gemini (bouton « Clé API »).')}
   const model=gmodel||'gemini-flash-latest';
-  const call=async tools=>{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gkey},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(tools?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:0.3}})});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j?.error?.message||('Erreur '+r.status));e.status=r.status;throw e}return j};
+  const call=async tools=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),tools?75000:45000);let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gkey},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(tools?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:0.3}})})}catch(e){if(e.name==='AbortError'){const x=new Error('Gemini a mis trop de temps à répondre.');x.status=408;throw x}throw e}finally{clearTimeout(tm)}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j?.error?.message||('Erreur '+r.status));e.status=r.status;throw e}return j};
   let j,web=true;
   try{j=await call(true)}catch(e){if(e.status===401||e.status===403&&/key/i.test(e.message))throw new Error('Clé Gemini refusée : vérifie-la.');if(e.status===404)throw new Error('Modèle Gemini introuvable : vide le champ « Modèle » ou mets-en un autre.');web=false;j=await call(false)}
   const c=j.candidates?.[0],text=(c?.content?.parts||[]).map(p=>p.text||'').join('');
@@ -509,11 +509,11 @@ $('pIA').onclick=async()=>{
   let evs=allCached().filter(ev=>{const d=new Date(ev.commence_time);if(d<now||d>lim||seen.has(ev.id))return false;seen.add(ev.id);return marketsOf(ev).length});
   if(!evs.length){if(!key)return openCfg();$('pIAEtat').textContent='Chargement des matchs…';await $('scan').onclick();evs=allCached().filter(ev=>{const d=new Date(ev.commence_time);return d>now&&d<lim&&marketsOf(ev).length});const u=new Set();evs=evs.filter(e=>!u.has(e.id)&&u.add(e.id))}
   if(!evs.length){$('pIAEtat').textContent='Aucun match dans les 15 prochains jours.';return}
-  evs.sort((a,b)=>a.commence_time<b.commence_time?-1:1);evs=evs.slice(0,40);
+  evs.sort((a,b)=>a.commence_time<b.commence_time?-1:1);evs=evs.slice(0,20);
   const refs=[];
-  for(const ev of evs)for(const m of marketsOf(ev))for(const o of m.outs){refs.push({ev,m,o})}
+  for(const ev of evs){const ms=marketsOf(ev),tot=ms.filter(m=>m.key==='totals').sort((a,b)=>Math.abs(+a.pt-2.5)-Math.abs(+b.pt-2.5))[0];for(const m of [ms.find(m=>m.key==='h2h'),tot].filter(Boolean))for(const o of m.outs)refs.push({ev,m,o})}
   const lines=refs.map((r,i)=>`R${i+1} | ${r.ev.home_team} – ${r.ev.away_team} (${r.ev.sport_title||''}, ${new Date(r.ev.commence_time).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}) | ${pariNom(r.ev,r.m.key,r.o)} | cote Winamax ${r.o.price} | chance selon le marché ${Math.round(r.o.cons*100)} %`).join('\n');
-  $('pIA').disabled=true;$('pIAEtat').textContent='L\'IA analyse les matchs… (30 s à 1 min 30)';
+  $('pIA').disabled=true;$('pIAEtat').textContent=`L'IA analyse ${evs.length} matchs… (30 s à 1 min 30)`;
   const prompt=`Tu es un analyste de paris sportifs rigoureux et honnête. Date du jour : ${today()}.
 Voici des paris disponibles sur Winamax, avec leur référence, la cote Winamax réelle et la chance estimée par le marché (marges retirées) :
 ${lines}
