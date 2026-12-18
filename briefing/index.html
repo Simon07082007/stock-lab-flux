@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#070b09">
 <title>Briefing – Stock Lab</title>
 <link rel="icon" href="../icon-192.png">
-<link rel="manifest" href="../manifest.webmanifest">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -100,6 +100,18 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
 .odd b{font:700 18px "Space Grotesk",sans-serif;text-align:right}
 .odd small{grid-column:1/-1;font-size:12px;color:var(--mute)}
 .bar{height:6px;border-radius:3px;background:var(--s3);grid-column:1/-1;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.search{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:10px}
+.search input{flex:1;min-height:46px;background:none;border:0;outline:0;font-size:16px}
+.fav{display:inline-flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 4px;font-weight:600;font-size:14px}
+.fav button{width:30px;height:30px;border-radius:50%;background:var(--s3);color:var(--soft)}
+.teamb{display:block;width:100%;border-radius:16px;padding:4px}
+.teamb small{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.teamb.on small{color:var(--acc)}
+.stat{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.stat div{flex:1;min-width:120px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:700 24px "Space Grotesk",sans-serif}
+.stat span{font-size:12px;color:var(--mute)}
+.share{position:absolute;right:62px;top:14px;width:40px;height:40px;border-radius:50%;background:var(--s2);display:grid;place-items:center}
 input.k{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--s2);padding:0 14px;margin:8px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -114,6 +126,7 @@ input.k{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--lin
 <p id="msg" role="status"></p>
 
 <section class="panel on" id="p-matchs">
+<label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher une équipe (ex. Lens)" aria-label="Rechercher une équipe" autocomplete="off"></label>
 <div class="chips" id="comps"></div>
 <div id="evs"><div class="skel"></div></div>
 </section>
@@ -134,8 +147,10 @@ input.k{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--lin
 {
 const FB_CONFIG={apiKey:"AIzaSyDEX_WuqfSx8PyrDv9VgDFohxrTOWYi6hA",authDomain:"stock-lab-3c134.firebaseapp.com",projectId:"stock-lab-3c134",storageBucket:"stock-lab-3c134.firebasestorage.app",messagingSenderId:"426655646314",appId:"1:426655646314:web:085d02b87a40e792144013"};
 const FCM_VAPID='BM7Upf-FrqrkUwQnoD8Q7LLKyrJt2Rpi5CfOK8IyrYjvafHHsBN5OKpHvZQXzU1gY-o4z0h5fvaZiiA7RD52gj8';
-const COMPS=[['soccer_france_ligue_one','Ligue 1'],['soccer_epl','Premier League'],['soccer_uefa_champs_league','Ligue des champions'],['soccer_spain_la_liga','Liga'],['soccer_italy_serie_a','Serie A'],['soccer_germany_bundesliga','Bundesliga'],['soccer_france_ligue_two','Ligue 2'],['soccer_uefa_europa_league','Ligue Europa']];
-const CUP=/cup|coupe|copa|pokal|coppa|trophée|super/i;
+const COMPS=[['soccer_france_ligue_one','Ligue 1'],['soccer_epl','Premier League'],['soccer_uefa_champs_league','Ligue des champions'],['soccer_spain_la_liga','Liga'],['soccer_italy_serie_a','Serie A'],['soccer_germany_bundesliga','Bundesliga'],['soccer_france_ligue_two','Ligue 2'],['soccer_uefa_europa_league','Ligue Europa'],['basketball_nba','NBA']];
+const CUP=/cup|coupe|copa|pokal|coppa|trophée|super|top ?14|six nations|euroleague|euroligue/i;
+const SPORTS_OK=/^(Soccer|Basketball|Rugby Union)$/;
+const sportOf=k=>/^basketball/.test(k||'')?'basket':/^rugby/.test(k||'')?'rugby':'foot';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f2=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -149,7 +164,7 @@ const crest=n=>`<span class="crest" style="background:hsl(${hue(n)} 75% 62%)" ar
 const STAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 const STAR0='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 
-let db=null,user=null,uref=null,follow=[],briefs=[],unsub=[],events=[],extra=[],comp=store.get('briefComp',COMPS[1][0]),cur=null,tab='compo';
+let teams=[],db=null,user=null,uref=null,follow=[],briefs=[],unsub=[],events=[],extra=[],comp=store.get('briefComp',COMPS[1][0]),cur=null,tab='compo';
 
 /* ---------- onglets ---------- */
 const tabs=[...document.querySelectorAll('.seg button')];
@@ -183,7 +198,7 @@ function init(){
     unsub.forEach(f=>f());unsub=[];user=u;uref=u?db.collection('users').doc(u.uid):null;renderMe();
     if(!u){follow=[];briefs=[];renderBriefs();renderEvs();return}
     if(typeof Notification!=='undefined'&&Notification.permission==='granted')enableNotif(true);
-    unsub.push(uref.collection('brief').doc('follow').onSnapshot(s=>{follow=(s.data()||{}).items||[];renderEvs();renderBriefs()},e=>msg('Lecture des matchs suivis impossible : '+e.message,true)));
+    unsub.push(uref.collection('brief').doc('follow').onSnapshot(s=>{const d=s.data()||{};follow=d.items||[];teams=d.teams||[];renderEvs();renderBriefs();if(cur)renderSheet()},e=>msg('Lecture des matchs suivis impossible : '+e.message,true)));
     unsub.push(uref.collection('briefings').orderBy('t','desc').limit(40).onSnapshot(s=>{briefs=s.docs.map(d=>d.data());renderBriefs();if(cur)renderSheet();openFromHash()},e=>msg('Lecture des briefings impossible : '+e.message,true)));
   });
 }
@@ -194,11 +209,11 @@ async function loadSports(){
   const c=store.get('sportsList',null);let L=c&&Date.now()-c.t<6*3600e3?c.d:null;
   if(!L){try{const r=await fetch(`https://api.the-odds-api.com/v4/sports?apiKey=${encodeURIComponent(key)}`);if(!r.ok)return;L=await r.json();store.set('sportsList',{t:Date.now(),d:L})}catch(e){return}}
   const known=new Set(COMPS.map(x=>x[0]));
-  extra=(L||[]).filter(s=>s.group==='Soccer'&&s.active&&!s.has_outrights&&!known.has(s.key)).sort((a,b)=>(CUP.test(b.title)-CUP.test(a.title))||(/france/i.test(b.key)-/france/i.test(a.key))||a.title.localeCompare(b.title)).map(s=>[s.key,s.title]);
+  extra=(L||[]).filter(s=>SPORTS_OK.test(s.group)&&s.active&&!s.has_outrights&&!known.has(s.key)).sort((a,b)=>(CUP.test(b.title)-CUP.test(a.title))||(/france/i.test(b.key)-/france/i.test(a.key))||a.title.localeCompare(b.title)).map(s=>[s.key,s.title]);
   renderComps();
 }
 function renderComps(){
-  const all=[...COMPS,...extra.filter(([k,n])=>CUP.test(n)||/france/i.test(k)).slice(0,12)];
+  const all=[...COMPS,...extra.filter(([k,n])=>CUP.test(n)||/france|rugby/i.test(k)).slice(0,14)];
   if(!all.some(x=>x[0]===comp)){const e=extra.find(x=>x[0]===comp);if(e)all.push(e)}
   $('comps').innerHTML=all.map(([k,n])=>`<button data-c="${esc(k)}" class="${k===comp?'on':''}">${esc(n)}</button>`).join('')+(extra.length?`<select id="more" aria-label="Autres compétitions"><option value="">Autres…</option>${extra.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select>`:'');
   if($('more'))$('more').onchange=e=>{if(e.target.value)pick(e.target.value)};
@@ -217,19 +232,46 @@ async function loadEvs(){
     events=(await r.json())||[];store.set('ev_'+comp,{t:Date.now(),d:events});renderEvs();
   }catch(e){$('evs').innerHTML=`<div class="empty"><h3>Matchs indisponibles</h3><p>${esc(e instanceof TypeError?'Le service de cotes ne répond pas (connexion ?).':e.message)}</p><button class="btn" id="retry">Réessayer</button> <button class="btn g" id="chg">Changer de clé</button></div>`;$('retry').onclick=loadEvs;$('chg').onclick=()=>{store.set('key','');loadEvs()}}
 }
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const isFav=n=>teams.some(tm=>nrm(tm.name)===nrm(n));
+const isFavMatch=it=>isFav(it.home)||isFav(it.away);
+async function toggleTeam(name,sk){
+  if(!uref){msg('Connecte-toi d\'abord (en haut à droite).',true);return}
+  const on=isFav(name);let L;
+  if(on)L=teams.filter(tm=>nrm(tm.name)!==nrm(name));
+  else{L=[...teams];const ex=L.find(tm=>nrm(tm.name)===nrm(name));if(ex)ex.sports=[...new Set([...(ex.sports||[]),sk])];else L.push({name,sports:[sk]})}
+  try{await uref.collection('brief').doc('follow').set({teams:L,teamsSync:0},{merge:true});msg(on?name+' retirée de tes équipes.':name+' ♥ ajoutée : ses matchs seront suivis automatiquement (dans les 3 h).')}
+  catch(e){msg('Impossible : '+e.message,true)}
+}
+let searching=false;
+async function renderSearch(){
+  const q=nrm($('q').value.trim()),key=store.get('key','');if(!key)return;
+  const keys=[...new Set([...COMPS.map(c=>c[0]),...extra.map(c=>c[0])])].slice(0,30);
+  const missing=keys.filter(k=>{const c=store.get('ev_'+k,null);return !(c&&Date.now()-c.t<3600e3)});
+  if(missing.length&&!searching){searching=true;$('evs').innerHTML='<div class="grid"><div class="skel"></div><div class="skel"></div></div><p class="note" style="text-align:center">Recherche dans toutes les compétitions…</p>';
+    await Promise.all(missing.map(async k=>{try{const r=await fetch(`https://api.the-odds-api.com/v4/sports/${encodeURIComponent(k)}/events?apiKey=${encodeURIComponent(key)}&dateFormat=iso`);if(r.ok)store.set('ev_'+k,{t:Date.now(),d:await r.json()})}catch(e){}}));searching=false}
+  if(nrm($('q').value.trim())!==q)return;
+  const now=Date.now(),all=[];const seen=new Set();
+  for(const k of keys){for(const e of (store.get('ev_'+k,null)||{d:[]}).d||[]){if(seen.has(e.id))continue;if(nrm(e.home_team).includes(q)||nrm(e.away_team).includes(q)){seen.add(e.id);all.push(e)}}}
+  window._searchEv=all;
+  const L=all.map(toItem).filter(x=>x.t>now-2*3600e3).sort((a,b)=>a.t-b.t).slice(0,40);
+  $('evs').innerHTML=L.length?grouped(L):'<div class="empty"><h3>Aucun match trouvé</h3><p>Vérifie l\'orthographe, ou essaie le nom anglais (ex. « Bayern Munich »).</p></div>';
+}
+$('q').oninput=()=>{clearTimeout(renderSearch.t);renderSearch.t=setTimeout(()=>{if(($('q').value||'').trim().length>=2)renderSearch();else renderEvs()},350)};
 const toItem=e=>({id:e.id,sport_key:e.sport_key,sport_title:e.sport_title||'',home:e.home_team,away:e.away_team,t:new Date(e.commence_time).getTime()});
 function card(it){
   const on=follow.some(f=>f.id===it.id),b=briefs.find(x=>String(x.id)===String(it.id));
   return `<div class="m">
   <button class="open" data-o="${esc(it.id)}" aria-label="Ouvrir ${esc(it.home)} – ${esc(it.away)}"></button>
-  <div class="time"><b>${esc(hhmm(it.t))}</b><small>${b?'':on?'suivi':''}</small></div>
+  <div class="time">${b&&b.score?`<b>${esc(b.score.h)}-${esc(b.score.a)}</b><small>${b.prono_ok===true?'IA ✓':b.prono_ok===false?'IA ✗':'terminé'}</small>`:`<b>${esc(hhmm(it.t))}</b><small>${on?(isFavMatch(it)?'équipe ♥':'suivi'):''}</small>`}</div>
   <div class="teams"><div class="tm">${crest(it.home)}<span>${esc(it.home)}</span></div><div class="tm">${crest(it.away)}<span>${esc(it.away)}</span></div></div>
-  ${b?statusBadge(b):''}
+  ${b&&!b.score?statusBadge(b):''}
   <button class="star${on?' on':''}" data-s="${esc(it.id)}" aria-pressed="${on}" aria-label="${on?'Ne plus suivre':'Suivre'} ${esc(it.home)} – ${esc(it.away)}">${on?STAR:STAR0}</button></div>`;
 }
 function grouped(items){const g=[];for(const it of items){const k=dayOf(it.t);let G=g.find(x=>x.k===k);if(!G)g.push(G={k,a:[]});G.a.push(it)}return g.map(G=>`<div class="day">${esc(G.k)}</div><div class="grid">${G.a.map(card).join('')}</div>`).join('')}
 function renderEvs(){
   if(!events)return;
+  if(($('q').value||'').trim().length>=2)return renderSearch();
   const now=Date.now()-2*3600e3,L=events.map(toItem).filter(x=>x.t>now).sort((a,b)=>a.t-b.t).slice(0,50);
   if(!$('comps').children.length)return;
   $('evs').innerHTML=L.length?grouped(L):'<div class="empty"><h3>Aucun match à venir</h3><p>Essaie une autre compétition.</p></div>';
@@ -240,8 +282,10 @@ async function toggleFollow(it){
   try{await uref.collection('brief').doc('follow').set({items},{merge:true});msg(on?'Match retiré.':'Match suivi ⭐ : briefing et notification ~50 min avant.')}
   catch(err){msg('Enregistrement impossible : '+err.message,true)}
 }
-function findItem(id){const e=events.find(x=>x.id===id);if(e)return toItem(e);const f=follow.find(x=>x.id===id);if(f)return f;const b=briefs.find(x=>String(x.id)===id);return b?{id:String(b.id),sport_key:b.sport_key,sport_title:b.competition,home:b.home,away:b.away,t:b.t}:null}
+function findItem(id){const e=events.find(x=>x.id===id)||(window._searchEv||[]).find(x=>x.id===id);if(e)return toItem(e);const f=follow.find(x=>x.id===id);if(f)return f;const b=briefs.find(x=>String(x.id)===id);return b?{id:String(b.id),sport_key:b.sport_key,sport_title:b.competition,home:b.home,away:b.away,t:b.t}:null}
 document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-team]');if(tb){toggleTeam(tb.dataset.team,tb.dataset.sk);return}
+  const rt=e.target.closest('[data-rmteam]');if(rt){toggleTeam(rt.dataset.rmteam,'');return}
   const s=e.target.closest('[data-s]');if(s){const it=findItem(s.dataset.s);if(it)toggleFollow(it);return}
   const o=e.target.closest('[data-o]');if(o){const it=findItem(o.dataset.o);if(it)openSheet(it)}
 });
@@ -254,7 +298,9 @@ function renderBriefs(){
   const done=briefs.map(b=>({id:String(b.id),sport_key:b.sport_key,sport_title:b.competition,home:b.home,away:b.away,t:b.t}));
   const n=up.length+briefs.filter(b=>b.t>now).length;$('nb').hidden=!n;$('nb').textContent=n;
   if(!user){$('bList').innerHTML='<div class="empty"><h3>Connecte-toi</h3><p>Avec le même compte Google que Stock Lab Flux.</p><button class="btn" id="si">Se connecter</button></div>';$('si').onclick=signIn;return}
-  $('bList').innerHTML=(up.length?`<div class="day">À venir · briefing ~50 min avant</div><div class="grid">${up.map(card).join('')}</div>`:'')+(done.length?`<div class="day">Briefings</div><div class="grid">${done.map(card).join('')}</div>`:'')||'<div class="empty"><h3>Aucun briefing</h3><p>Dans « Matchs », touche l\'étoile d\'un match pour recevoir son briefing.</p></div>';
+  const sc=briefs.filter(b=>b.prono_ok===true||b.prono_ok===false),ok=sc.filter(b=>b.prono_ok).length;
+  const head=`<div class="day">Mes équipes favorites</div>${teams.length?`<div style="display:flex;gap:8px;flex-wrap:wrap">${teams.map(tm=>`<span class="fav">${crest(tm.name)}${esc(tm.name)}<button data-rmteam="${esc(tm.name)}" aria-label="Retirer ${esc(tm.name)}">✕</button></span>`).join('')}</div><p class="note">Leurs matchs des 7 prochains jours sont suivis automatiquement.</p>`:'<p class="note">Ouvre un match et touche le nom d\'une équipe pour l\'ajouter : tous ses matchs seront suivis automatiquement.</p>'}${sc.length?`<div class="day">Fiabilité de l'IA</div><div class="stat"><div><b>${ok}/${sc.length}</b><span>pronostics justes</span></div><div><b>${Math.round(ok/sc.length*100)} %</b><span>de réussite</span></div></div><p class="note">Pour comparer : sur un 1N2, deviner au hasard donne environ 33 % et le favori des bookmakers gagne environ une fois sur deux.</p>`:''}`;
+  $('bList').innerHTML=head+(up.length?`<div class="day">À venir · briefing ~50 min avant</div><div class="grid">${up.map(card).join('')}</div>`:'')+(done.length?`<div class="day">Briefings</div><div class="grid">${done.map(card).join('')}</div>`:'')||'<div class="empty"><h3>Aucun briefing</h3><p>Dans « Matchs », touche l\'étoile d\'un match pour recevoir son briefing.</p></div>';
 }
 
 /* ---------- feuille de match ---------- */
@@ -271,10 +317,12 @@ function renderSheet(){
   let body='';
   if(tab==='compo')body=compoHtml(it,d);else if(tab==='infos')body=infosHtml(d);else body=cotesHtml(d);
   $('sh').innerHTML=`<div class="grab"></div><button class="close" id="cl" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="hero"><div>${crest(it.home)}<b>${esc(it.home)}</b></div><div class="vs"><b>${esc(hhmm(it.t))}</b><small>${esc(dayOf(it.t))}<br>${esc(it.sport_title||'')}</small></div><div>${crest(it.away)}<b>${esc(it.away)}</b></div></div>
+  <button class="share" id="sharebtn" aria-label="Partager"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></button>
+  <div class="hero"><button class="teamb${isFav(it.home)?' on':''}" data-team="${esc(it.home)}" data-sk="${esc(it.sport_key||'')}">${crest(it.home)}<b>${esc(it.home)}</b><small>${isFav(it.home)?'♥ favorite':'♡ favorite'}</small></button><div class="vs"><b>${esc(hhmm(it.t))}</b><small>${esc(dayOf(it.t))}<br>${esc(it.sport_title||'')}</small></div><button class="teamb${isFav(it.away)?' on':''}" data-team="${esc(it.away)}" data-sk="${esc(it.sport_key||'')}">${crest(it.away)}<b>${esc(it.away)}</b><small>${isFav(it.away)?'♥ favorite':'♡ favorite'}</small></button></div>
   <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">${d?(d.compo_confirmee?'<span class="badge b-ok">Compo officielle</span>':'<span class="badge b-prob">Compo probable</span>'):''}<button class="badge ${on?'b-ok':'b-wait'}" data-s="${esc(it.id)}" style="min-height:32px">${on?'★ Suivi · briefing auto':'☆ Suivre ce match'}</button></div>
   <div class="seg2" role="tablist">${T.map(([k,n])=>`<button data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div>${body}`;
   $('cl').onclick=()=>$('sheet').close();
+  $('sharebtn').onclick=()=>shareIt(it,d);
   $('sh').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderSheet()});
   if($('ref'))$('ref').onclick=()=>loadCompo(true);
   if($('gk'))$('gks').onclick=()=>{store.set('gkey',$('gk').value.trim());loadCompo(true)};
@@ -303,7 +351,11 @@ function compoHtml(it,d){
 const formeHtml=s=>[...String(s||'')].map(c=>`<i class="f${/[VND]/.test(c)?c:'N'}">${esc(c)}</i>`).join('');
 function infosHtml(d){
   if(!d||d.err)return '<div class="empty"><p>Ouvre l\'onglet Compo pour lancer la recherche.</p></div>';
-  return `${d.avis?`<div class="avis">${esc(d.avis)}</div>`:''}
+  const b=briefs.find(x=>String(x.id)===String(cur&&cur.id));
+  return `${b&&b.score?`<div class="avis" style="margin-bottom:12px"><b>Score final : ${esc(d.home)} ${esc(b.score.h)}-${esc(b.score.a)} ${esc(d.away)}</b>${b.prono?`<br>Pronostic de l'IA : ${esc(b.prono.resultat)} (${esc(b.prono.confiance)} %) → ${b.prono_ok?'✓ juste':'✗ raté'}`:''}</div>`:d.prono?`<p class="note">Pronostic de l'IA : <b>${esc(d.prono.resultat==='1'?d.home:d.prono.resultat==='2'?d.away:'Match nul')}</b> (confiance ${esc(d.prono.confiance)} %)</p>`:''}
+  ${d.avis?`<div class="avis">${esc(d.avis)}</div>`:''}
+  ${d.classement&&(d.classement.domicile||d.classement.exterieur)?`<div class="sec"><h3>Classement</h3><div class="form"><em>${esc(d.home)}</em><span>${esc(d.classement.domicile||'—')}</span></div><div class="form"><em>${esc(d.away)}</em><span>${esc(d.classement.exterieur||'—')}</span></div></div>`:''}
+  ${(d.confrontations||[]).length?`<div class="sec"><h3>Confrontations directes</h3><ul>${d.confrontations.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
   <div class="sec"><h3>Forme · 5 derniers</h3><div class="form"><em>${esc(d.home)}</em>${formeHtml(d.forme&&d.forme.domicile)}</div><div class="form"><em>${esc(d.away)}</em>${formeHtml(d.forme&&d.forme.exterieur)}</div></div>
   <div class="sec"><h3>Absents</h3>${(d.absents||[]).length?`<ul>${d.absents.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note">Aucun absent signalé.</p>'}</div>
   ${(d.points_cles||[]).length?`<div class="sec"><h3>Points clés</h3><ul>${d.points_cles.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
@@ -312,6 +364,23 @@ function infosHtml(d){
 function cotesHtml(d){
   if(!d||!(d.cotes||[]).length)return '<div class="empty"><h3>Cotes dans le briefing</h3><p>Suis le match ⭐ : le robot ajoutera les cotes Winamax avec leur chance réelle ~50 min avant.</p></div>';
   return `<div class="odds">${d.cotes.map(c=>`<div class="odd"><span><b style="font:600 15px Inter,sans-serif;text-align:left">${esc(c.label)}</b></span><b>${f2(c.cote)}</b><div class="bar"><i style="width:${Math.max(0,Math.min(100,c.chance))}%"></i></div><small>Chance ${esc(c.chance)} % · valeur <span style="color:${c.valeur>0?'var(--acc)':'inherit'}">${c.valeur>0?'+':''}${String(c.valeur).replace('.',',')} %</span></small></div>`).join('')}</div><p class="note" style="margin-top:10px">Chance = estimation de tous les sites français, marges retirées. Valeur positive = Winamax paie plus que le risque.</p>`;
+}
+
+async function shareIt(it,d){
+  const L=[`${it.home} – ${it.away} · ${dayOf(it.t)} ${hhmm(it.t)}${it.sport_title?' · '+it.sport_title:''}`];
+  if(d&&!d.err){
+    L.push(d.compo_confirmee?'Compo officielle :':'Compo probable :');
+    if(d.domicile)L.push(`${it.home} (${d.domicile.formation||''}) : ${(d.domicile.titulaires||[]).join(', ')}`);
+    if(d.exterieur)L.push(`${it.away} (${d.exterieur.formation||''}) : ${(d.exterieur.titulaires||[]).join(', ')}`);
+    if((d.absents||[]).length)L.push('Absents : '+d.absents.join(' ; '));
+    if(d.forme)L.push(`Forme : ${it.home} ${d.forme.domicile||'?'} · ${it.away} ${d.forme.exterieur||'?'}`);
+    if((d.cotes||[]).length)L.push('Cotes Winamax : '+d.cotes.map(c=>`${c.label} ${String(c.cote).replace('.',',')}`).join(' · '));
+    if(d.avis)L.push('Avis : '+d.avis);
+  }
+  L.push('— via Stock Lab Briefing');
+  const text=L.join('\n');
+  try{if(navigator.share){await navigator.share({title:`${it.home} – ${it.away}`,text});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);msg('Briefing copié : colle-le où tu veux.')}catch(e){msg('Partage impossible sur cet appareil.',true)}
 }
 
 /* ---------- recherche de compo (Gemini, dans le navigateur) ---------- */
@@ -330,18 +399,20 @@ async function loadCompo(force){
   const c=store.get('cp_'+it.id,null);
   if(!force&&c&&!c.err&&Date.now()-c.at<(c.compo_confirmee?6*3600e3:15*60e3)){compoCache[it.id]=c;return renderSheet()}
   compoCache[it.id]='loading';renderSheet();
-  const prompt=`Tu es un analyste football rigoureux. Nous sommes le ${new Date().toLocaleString('fr-FR')} (heure de Paris).
+  const sp=sportOf(it.sport_key),TIT={foot:'11 titulaires',basket:'5 de départ',rugby:'15 titulaires'}[sp],ORD={foot:"DANS L'ORDRE : gardien, puis défenseurs de droite à gauche, puis milieux de droite à gauche, puis attaquants de droite à gauche, avec la formation correspondante (la somme de la formation + 1 gardien = 11)",basket:'meneur, arrière, ailier, ailier fort, pivot (formation vide)',rugby:'du n°1 au n°15 (formation vide)'}[sp];
+  const prompt=`Tu es un analyste sportif rigoureux (${sp}). Nous sommes le ${new Date().toLocaleString('fr-FR')} (heure de Paris).
 Match : ${it.home} – ${it.away} (${it.sport_title||''}), coup d'envoi le ${new Date(it.t).toLocaleString('fr-FR')}.
 1. Cherche sur le web la COMPOSITION OFFICIELLE (publiée ~1 h avant le match). Si elle n'est pas encore publiée, donne la compo PROBABLE la plus citée et mets "compo_confirmee": false. N'invente jamais un nom.
-2. Donne les 11 titulaires de chaque équipe DANS L'ORDRE : gardien, puis défenseurs de droite à gauche, puis milieux de droite à gauche, puis attaquants de droite à gauche, avec la formation correspondante (la somme de la formation + 1 gardien = 11).
-3. Les absents (blessés, suspendus), les surprises, la forme (5 derniers matchs, V/N/D du plus ancien au plus récent) et 3 points clés.
+2. Donne les ${TIT} de chaque équipe ${ORD}.
+3. Les absents (blessés, suspendus), les surprises, la forme (5 derniers matchs, V/N/D du plus ancien au plus récent), le classement actuel (ex. "3e, 34 pts"), les 5 dernières confrontations directes (date, score) et 3 points clés.
+4. Ton pronostic : "1" (victoire ${it.home}), "N" ou "2" (victoire ${it.away}), avec ta confiance en %.
 Réponds UNIQUEMENT avec un objet JSON valide, en français :
-{"compo_confirmee":false,"domicile":{"formation":"4-3-3","titulaires":["11 noms"],"entraineur":""},"exterieur":{"formation":"","titulaires":[],"entraineur":""},"surprises":[],"absents":["Nom (équipe) : raison"],"forme":{"domicile":"VNDVV","exterieur":"DDVNV"},"points_cles":[],"avis":"2 phrases"}`;
+{"compo_confirmee":false,"domicile":{"formation":"4-3-3","titulaires":["11 noms"],"entraineur":""},"exterieur":{"formation":"","titulaires":[],"entraineur":""},"surprises":[],"absents":["Nom (équipe) : raison"],"forme":{"domicile":"VNDVV","exterieur":"DDVNV"},"classement":{"domicile":"","exterieur":""},"confrontations":["12/10/2025 : A 2-1 B"],"points_cles":[],"avis":"2 phrases","prono":{"resultat":"1","confiance":55}}`;
   try{
     const {d,web,src}=await gemini(prompt);
-    const S=s=>({formation:String(s?.formation||'').slice(0,12),titulaires:(Array.isArray(s?.titulaires)?s.titulaires:[]).slice(0,11).map(x=>String(x).slice(0,40)),entraineur:String(s?.entraineur||'').slice(0,60)});
+    const S=s=>({formation:String(s?.formation||'').slice(0,12),titulaires:(Array.isArray(s?.titulaires)?s.titulaires:[]).slice(0,15).map(x=>String(x).slice(0,40)),entraineur:String(s?.entraineur||'').slice(0,60)});
     const L=(x,n)=>(Array.isArray(x)?x:[]).slice(0,n).map(v=>String(v).slice(0,160));
-    const r={home:it.home,away:it.away,compo_confirmee:d.compo_confirmee===true&&web,web,domicile:S(d.domicile),exterieur:S(d.exterieur),surprises:L(d.surprises,6),absents:L(d.absents,12),forme:{domicile:String(d.forme?.domicile||'').slice(0,5).toUpperCase(),exterieur:String(d.forme?.exterieur||'').slice(0,5).toUpperCase()},points_cles:L(d.points_cles,5),avis:String(d.avis||'').slice(0,500),sources:src,at:Date.now()};
+    const r={home:it.home,away:it.away,compo_confirmee:d.compo_confirmee===true&&web,web,domicile:S(d.domicile),exterieur:S(d.exterieur),surprises:L(d.surprises,6),absents:L(d.absents,12),forme:{domicile:String(d.forme?.domicile||'').slice(0,5).toUpperCase(),exterieur:String(d.forme?.exterieur||'').slice(0,5).toUpperCase()},classement:{domicile:String(d.classement?.domicile||'').slice(0,40),exterieur:String(d.classement?.exterieur||'').slice(0,40)},confrontations:L(d.confrontations,5),prono:/^[1N2]$/.test(String(d.prono?.resultat||'').toUpperCase())?{resultat:String(d.prono.resultat).toUpperCase(),confiance:Math.max(0,Math.min(100,Math.round(+d.prono.confiance||0)))}:null,points_cles:L(d.points_cles,5),avis:String(d.avis||'').slice(0,500),sources:src,at:Date.now()};
     compoCache[it.id]=r;store.set('cp_'+it.id,r);
   }catch(e){compoCache[it.id]={err:e instanceof TypeError?'Impossible de joindre Gemini (connexion ?).':e.message,at:Date.now()}}
   if(cur&&cur.id===it.id)renderSheet();
