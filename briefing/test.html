@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1410">
+<title>Test API-Football – Briefing</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1410;color:#eef3ee;font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:28px;margin:0 0 6px}
+p{color:#b7c6be}
+label{display:block;font-weight:600;font-size:14px;margin:18px 0 6px}
+input{width:100%;min-height:48px;border-radius:12px;border:1px solid #2b4034;background:#14211b;color:#eef3ee;padding:0 14px;font-size:16px}
+button{min-height:48px;border:0;border-radius:12px;padding:0 20px;font-weight:700;font-size:16px;background:#c6f432;color:#0b1410;margin-top:14px;cursor:pointer;width:100%}
+button:disabled{opacity:.5}
+ol{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+li{background:#14211b;border-radius:14px;padding:14px 16px}
+li b{display:block}
+li span{color:#b7c6be;font-size:14px}
+.ok{border-left:4px solid #c6f432}.ko{border-left:4px solid #ff6b6b}.wait{border-left:4px solid #5a6b62}
+#verdict{margin-top:20px;padding:16px;border-radius:14px;font-weight:700;display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Test API-Football</h1>
+<p>Vérifie si ta clé gratuite donne accès aux matchs et aux compos de la saison en cours. Le test utilise 2 requêtes sur tes 100 du jour.</p>
+<label for="k">Clé API-Football</label>
+<input id="k" type="password" autocomplete="off" spellcheck="false" placeholder="Colle ta clé ici">
+<button id="go">Lancer le test</button>
+<ol id="steps"></ol>
+<div id="verdict"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'""')}catch(e){return ''}};
+$('k').value=get('slbc_afkey')||'';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function af(path,key){
+  const r=await fetch('https://v3.football.api-sports.io'+path,{headers:{'x-apisports-key':key}});
+  const j=await r.json().catch(()=>({}));
+  const errs=j.errors&&(Array.isArray(j.errors)?j.errors:Object.values(j.errors));
+  if(errs&&errs.length)throw new Error(errs.join(' · '));
+  if(!r.ok)throw new Error('Erreur '+r.status);
+  return j;
+}
+function step(title){const li=document.createElement('li');li.className='wait';li.innerHTML=`<b>${esc(title)}</b><span>En cours…</span>`;$('steps').append(li);return {ok:t=>{li.className='ok';li.querySelector('span').textContent='✓ '+t},ko:t=>{li.className='ko';li.querySelector('span').textContent='✗ '+t}}}
+function verdict(ok,t){const v=$('verdict');v.style.display='block';v.style.background=ok?'#c6f432':'#ff6b6b';v.style.color='#0b1410';v.textContent=t}
+$('go').onclick=async()=>{
+  const key=$('k').value.trim();if(!key){$('k').focus();return}
+  try{localStorage.setItem('slbc_afkey',JSON.stringify(key))}catch(e){}
+  $('go').disabled=true;$('steps').innerHTML='';$('verdict').style.display='none';
+  let s=step('1. Ta clé et ta formule');
+  try{const j=await af('/status',key);const r=j.response||{};s.ok(`Formule ${r.subscription?.plan||'?'} · ${r.requests?.current??'?'} requêtes utilisées aujourd'hui sur ${r.requests?.limit_day??'?'}`)}
+  catch(e){s.ko(e instanceof TypeError?'Impossible de joindre API-Football (connexion ?)':e.message);verdict(false,'La clé ne marche pas : vérifie-la sur dashboard.api-football.com (Account → My Access).');$('go').disabled=false;return}
+  s=step('2. Les matchs de cette semaine');
+  let fx=[];
+  try{
+    const d=new Date();d.setDate(d.getDate()-2);
+    const j=await af('/fixtures?date='+ymd(d)+'&timezone=Europe/Paris',key);fx=j.response||[];
+    const top=fx.filter(f=>[39,140,135,78,61,2,3,40].includes(f.league.id));
+    s.ok(`${fx.length} matchs trouvés le ${d.toLocaleDateString('fr-FR')} (dont ${top.length} en grands championnats) · saison ${fx[0]?.league?.season??'?'}`);
+    fx=(top.length?top:fx).filter(f=>['FT','AET','PEN'].includes(f.fixture.status.short));
+  }catch(e){s.ko(e.message);verdict(false,'Pas d\'accès aux matchs de la saison en cours avec la formule gratuite. Recopie ce message rouge à Claude.');$('go').disabled=false;return}
+  s=step('3. Une compo officielle');
+  if(!fx.length){s.ko('Aucun match terminé ce jour-là pour tester');verdict(false,'Test incomplet : relance-le un autre jour, ou dis-le à Claude.');$('go').disabled=false;return}
+  try{
+    const f=fx[0],j=await af('/fixtures/lineups?fixture='+f.fixture.id,key),L=j.response||[];
+    if(L.length&&L[0].startXI?.length){s.ok(`${f.teams.home.name} – ${f.teams.away.name} : ${L[0].team.name} en ${L[0].formation} avec ${L[0].startXI.map(p=>p.player.name).slice(0,3).join(', ')}…`);verdict(true,'Tout marche ! Les compos de la saison en cours sont accessibles gratuitement. Dis-le à Claude pour la suite.')}
+    else{s.ko(`${f.teams.home.name} – ${f.teams.away.name} : compo vide`);verdict(false,'Les matchs sont accessibles mais pas les compos. Dis-le à Claude.')}
+  }catch(e){s.ko(e.message);verdict(false,'Pas d\'accès aux compos avec la formule gratuite. Recopie ce message rouge à Claude.')}
+  $('go').disabled=false;
+};
+}
+</script>
+</body>
+</html>
