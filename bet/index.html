@@ -110,6 +110,7 @@ dialog .in{padding:20px}
 <div class="grid">
 <div><label for="sport">Sport</label><select id="sport"></select></div>
 <div><label for="comp">Compétition</label><select id="comp"></select></div>
+<div><label for="quand">Quand</label><select id="quand"><option value="tout">Tous les matchs</option><option value="auj">Aujourd'hui</option><option value="demain">Demain</option><option value="weekend">Ce week-end</option><option value="7j">7 prochains jours</option></select></div>
 </div>
 <div class="chips" id="favs"></div>
 <div class="row"><button class="y" id="go">Actualiser les cotes</button><span id="etat" class="mute"></span></div>
@@ -125,6 +126,8 @@ dialog .in{padding:20px}
 <div class="row"><button class="y" id="scan">Scanner les grandes compétitions</button><span id="scanEtat" class="mute"></span></div>
 <p class="note">Le classement utilise les compétitions déjà chargées (moins de 3 h). Le scan charge les compétitions favorites : 2 crédits chacune.</p>
 </div>
+<div class="box ia" style="margin-top:16px"><h3 style="margin-top:0">Propositions de l'IA</h3><p style="margin-top:0">Gemini étudie les matchs des 3 prochains jours avec les vraies cotes Winamax, et te propose les paris les plus solides et un combiné.</p><div class="row" style="margin-top:0"><button class="y" id="pIA">Demander les propositions de l'IA</button><span id="pIAEtat" class="mute"></span></div><div id="pIARes"></div></div>
+<h3>Cotes Winamax au-dessus du marché</h3>
 <div id="pList"></div>
 </section>
 
@@ -277,37 +280,68 @@ async function api(path,params={}){
   if(!r.ok)throw new Error('Erreur '+r.status+' du service de cotes.');
   return r.json();
 }
+const ALL='*';
+function allKeys(){
+  const fav=FAVS.map(f=>f[0]).filter(k=>sports.some(s=>s.key===k));
+  const extra=sports.filter(s=>/^(Tennis|Rugby Union|Handball|Volleyball)$/.test(s.group)).map(s=>s.key);
+  return [...new Set([...fav,...extra])].slice(0,18);
+}
 async function initOdds(){
   if(!key){etat('Ajoute ta clé API gratuite pour voir les cotes.');openCfg();return}
   try{const c=store.get('sports',null);if(c&&Date.now()-c.t<6*3600e3)sports=c.d;else{sports=await api('/sports');store.set('sports',{t:Date.now(),d:sports})}}
   catch(e){etat(e instanceof TypeError?'Impossible de joindre le service de cotes (connexion ?).':e.message,true);return}
   sports=sports.filter(s=>!s.has_outrights&&GROUPES[s.group]!==null);
   const groups=[...new Set(sports.map(s=>s.group))].sort((a,b)=>(a==='Soccer'?-1:b==='Soccer'?1:0)||(GROUPES[a]||a).localeCompare(GROUPES[b]||b));
-  $('sport').innerHTML=groups.map(g=>`<option value="${esc(g)}">${esc(GROUPES[g]||g)}</option>`).join('');
+  $('sport').innerHTML=`<option value="${ALL}">Tous les sports</option>`+groups.map(g=>`<option value="${esc(g)}">${esc(GROUPES[g]||g)}</option>`).join('');
   const favs=FAVS.filter(([k])=>sports.some(s=>s.key===k));
-  $('favs').innerHTML=favs.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
-  if(!sports.some(s=>s.key===cur))cur=(favs[0]||[sports[0]?.key])[0];
-  if(!cur){etat('Aucune compétition disponible pour le moment.');return}
+  $('favs').innerHTML=`<button data-k="${ALL}">Tous les sports</button>`+favs.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+  if(cur!==ALL&&!sports.some(s=>s.key===cur))cur=ALL;
   selectComp(cur,false);
 }
-function fillComps(g){$('comp').innerHTML=sports.filter(s=>s.group===g).map(s=>`<option value="${esc(s.key)}">${esc(s.title)}</option>`).join('')}
+function fillComps(g){$('comp').disabled=g===ALL;$('comp').innerHTML=g===ALL?'<option value="*">Toutes les compétitions</option>':sports.filter(s=>s.group===g).map(s=>`<option value="${esc(s.key)}">${esc(s.title)}</option>`).join('')}
 function selectComp(k,force){
-  cur=k;store.set('comp',k);const s=sports.find(x=>x.key===k);
-  if(s){$('sport').value=s.group;fillComps(s.group);$('comp').value=k}
+  cur=k;store.set('comp',k);
+  if(k===ALL){$('sport').value=ALL;fillComps(ALL)}else{const s=sports.find(x=>x.key===k);if(s){$('sport').value=s.group;fillComps(s.group);$('comp').value=k}}
   document.querySelectorAll('#favs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   loadOdds(force);
 }
-$('sport').onchange=()=>{fillComps($('sport').value);selectComp($('comp').value,false)};
+$('sport').onchange=()=>{const g=$('sport').value;fillComps(g);selectComp(g===ALL?ALL:$('comp').value,false)};
 $('comp').onchange=()=>selectComp($('comp').value,false);
 $('favs').onclick=e=>{const b=e.target.closest('button');if(b)selectComp(b.dataset.k,false)};
 $('go').onclick=()=>key?loadOdds(true):openCfg();
+$('quand').value=store.get('quand','tout');
+$('quand').onchange=()=>{store.set('quand',$('quand').value);renderMatchs(lastT)};
+let lastT=Date.now();
+async function fetchComp(k,full){
+  const d=await api(`/sports/${encodeURIComponent(k)}/odds`,{regions:'fr',markets:full?'h2h,totals':'h2h',oddsFormat:'decimal',dateFormat:'iso'});
+  const v={t:Date.now(),d:Array.isArray(d)?d:[]};store.set((full?'odds_':'h2h_')+k,v);return v;
+}
+function cached(k,maxMin){const a=store.get('odds_'+k,null),b=store.get('h2h_'+k,null),ok=c=>c&&Date.now()-c.t<maxMin*60e3;return ok(a)?a:ok(b)?b:null}
 async function loadOdds(force){
-  const c=store.get('odds_'+cur,null);
-  if(!force&&c&&Date.now()-c.t<CACHE_MIN*60e3){events=c.d;renderMatchs(c.t);return}
-  etat('Chargement des cotes Winamax…');$('go').disabled=true;
-  try{const d=await api(`/sports/${encodeURIComponent(cur)}/odds`,{regions:'fr',markets:'h2h,totals',oddsFormat:'decimal',dateFormat:'iso'});events=Array.isArray(d)?d:[];const t=Date.now();store.set('odds_'+cur,{t,d:events});renderMatchs(t)}
-  catch(e){if(c){events=c.d;renderMatchs(c.t)}etat(e instanceof TypeError?'Impossible de joindre le service de cotes (connexion ?).':e.message,true)}
-  finally{$('go').disabled=false}
+  $('go').disabled=true;
+  try{
+    if(cur===ALL){
+      const keys=allKeys(),todo=force?keys:keys.filter(k=>!cached(k,60));let n=0,err=null;
+      for(const k of todo){etat(`Chargement de tous les sports… ${++n}/${todo.length}`);try{await fetchComp(k,false)}catch(e){err=e;break}}
+      const got=keys.map(k=>cached(k,24*60)).filter(Boolean);
+      {const u=new Set();events=got.flatMap(c=>c.d).filter(e=>!u.has(e.id)&&u.add(e.id))}lastT=Math.min(...got.map(c=>c.t),Date.now());renderMatchs(lastT);
+      if(err)etat(err instanceof TypeError?'Impossible de joindre le service de cotes (connexion ?).':err.message,true);
+      else if(todo.length)toast(`${todo.length} crédit${todo.length>1?'s':''} utilisé${todo.length>1?'s':''}`);
+    }else{
+      const c=store.get('odds_'+cur,null);
+      if(!force&&c&&Date.now()-c.t<CACHE_MIN*60e3){events=c.d;lastT=c.t;renderMatchs(c.t);return}
+      etat('Chargement des cotes Winamax…');
+      try{const v=await fetchComp(cur,true);events=v.d;lastT=v.t;renderMatchs(v.t)}
+      catch(e){if(c){events=c.d;lastT=c.t;renderMatchs(c.t)}etat(e instanceof TypeError?'Impossible de joindre le service de cotes (connexion ?).':e.message,true)}
+    }
+  }finally{$('go').disabled=false}
+}
+function inQuand(ev){
+  const q=$('quand').value;if(q==='tout')return true;
+  const d=new Date(ev.commence_time),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),D=(day(d)-day(n))/864e5;
+  if(q==='auj')return D<=0;if(q==='demain')return D===1;
+  if(q==='weekend'){const wd=n.getDay(),toSat=(6-wd+7)%7,sat=wd===0?-1:toSat;return D>=sat&&D<=sat+1&&[0,6].includes(d.getDay())}
+  if(q==='7j')return D<=7;return true;
 }
 const NUL=/^draw$/i;
 const unit=k=>/^(soccer|icehockey|handball)/.test(k||cur)?' buts':' points';
@@ -337,9 +371,9 @@ const label=(ev,mk,o)=>mk==='totals'?(o.name==='Over'?'Plus de ':'Moins de ')+o.
 const pariNom=(ev,mk,o)=>mk==='totals'?label(ev,mk,o)+unit(ev.sport_key):NUL.test(o.name)?'Match nul':o.name+' gagne';
 const legKey=(ev,mk,o)=>[ev.id,mk,o.name,o.point??''].join('|');
 function renderMatchs(t){
-  const L=events.filter(ev=>marketsOf(ev).length).sort((a,b)=>a.commence_time<b.commence_time?-1:1);
+  const L=events.filter(ev=>marketsOf(ev).length&&inQuand(ev)).sort((a,b)=>a.commence_time<b.commence_time?-1:1);
   const ago=Math.round((Date.now()-t)/60000);
-  etat(L.length?`${L.length} match${L.length>1?'s':''} chez Winamax · cotes chargées ${ago<1?'à l\'instant':'il y a '+ago+' min'}`:'Aucun match de cette compétition avec des cotes Winamax pour le moment.');
+  etat(L.length?`${L.length} match${L.length>1?'s':''} chez Winamax · cotes chargées ${ago<1?'à l\'instant':'il y a '+ago+' min'}${cur===ALL?' · résultat 1N2 seulement : choisis une compétition pour voir aussi les plus/moins':''}`:'Aucun match avec des cotes Winamax pour ce choix.');
   const days=[];for(const ev of L){const k=new Date(ev.commence_time).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});let g=days.find(x=>x.k===k);if(!g)days.push(g={k,items:[]});g.items.push(ev)}
   $('mList').innerHTML=days.map(g=>`<div class="comp">${esc(g.k)}</div><div class="mlist">${g.items.map(ev=>{const d=new Date(ev.commence_time),live=d<new Date();
     const ms=marketsOf(ev),sc=scoreOf(Math.max(...ms.flatMap(m=>m.outs.map(o=>o.rel))));
@@ -446,7 +480,7 @@ $('aRes').oninput=e=>{const i=e.target.dataset.ai;if(i==null)return;const m=anRe
 $('aRes').onclick=e=>{const i=e.target.dataset.ak;if(i==null)return;const m=anRes.r.marches[i];if(!(m.cote>1))return alertField(e.target.closest('tr').querySelector('input'));const id=uidGen();combi.push({id,key:id,nom:anRes.titre.split(',')[0]+' : '+m.pari,p:m.proba,c:m.cote,ev:anEv?.id});saveCombi();renderCombi();e.target.textContent='Ajouté ✓'};
 
 /* ---------- meilleurs paris ---------- */
-function allCached(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith('slbc_odds_'))continue;const c=store.get(k.slice(5),null);if(c&&Date.now()-c.t<3*3600e3)out.push(...c.d)}}catch(e){}return out}
+function allCached(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^slbc_(odds|h2h)_/.test(k))continue;const c=store.get(k.slice(5),null);if(c&&Date.now()-c.t<3*3600e3)out.push(...c.d)}}catch(e){}return out}
 function renderProps(){
   const now=new Date(),evs=allCached().filter(ev=>new Date(ev.commence_time)>now),seen=new Set(),L=[];
   for(const ev of evs){if(seen.has(ev.id))continue;seen.add(ev.id);for(const m of marketsOf(ev))for(const o of m.outs)if(o.nb>=2&&o.rel>0.005)L.push({ev,m,o})}
@@ -468,6 +502,54 @@ $('scan').onclick=async()=>{
   $('scan').disabled=false;if(!/Erreur|Clé|Crédits|joindre/.test($('scanEtat').textContent))$('scanEtat').textContent=`${list.length} compétitions analysées · ${todo.length*2} crédits utilisés`;renderProps();
 };
 tabs.forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t==='props')renderProps()}));
+/* ---------- propositions IA (Gemini sur les vraies cotes) ---------- */
+let propIA=null;
+$('pIA').onclick=async()=>{
+  const now=new Date(),lim=Date.now()+3*864e5,seen=new Set();
+  let evs=allCached().filter(ev=>{const d=new Date(ev.commence_time);if(d<now||d>lim||seen.has(ev.id))return false;seen.add(ev.id);return marketsOf(ev).length});
+  if(!evs.length){if(!key)return openCfg();$('pIAEtat').textContent='Chargement des matchs…';await $('scan').onclick();evs=allCached().filter(ev=>{const d=new Date(ev.commence_time);return d>now&&d<lim&&marketsOf(ev).length});const u=new Set();evs=evs.filter(e=>!u.has(e.id)&&u.add(e.id))}
+  if(!evs.length){$('pIAEtat').textContent='Aucun match dans les 3 prochains jours.';return}
+  evs.sort((a,b)=>a.commence_time<b.commence_time?-1:1);evs=evs.slice(0,40);
+  const refs=[];
+  for(const ev of evs)for(const m of marketsOf(ev))for(const o of m.outs){refs.push({ev,m,o})}
+  const lines=refs.map((r,i)=>`R${i+1} | ${r.ev.home_team} – ${r.ev.away_team} (${r.ev.sport_title||''}, ${new Date(r.ev.commence_time).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}) | ${pariNom(r.ev,r.m.key,r.o)} | cote Winamax ${r.o.price} | chance selon le marché ${Math.round(r.o.cons*100)} %`).join('\n');
+  $('pIA').disabled=true;$('pIAEtat').textContent='L\'IA analyse les matchs… (30 s à 1 min 30)';
+  const prompt=`Tu es un analyste de paris sportifs rigoureux et honnête. Date du jour : ${today()}.
+Voici des paris disponibles sur Winamax, avec leur référence, la cote Winamax réelle et la chance estimée par le marché (marges retirées) :
+${lines}
+1. Cherche les infos récentes utiles sur ces matchs (forme, blessés, compos, enjeux).
+2. Choisis jusqu'à 6 paris simples parmi ces références : les plus solides, en privilégiant ceux où ta probabilité × la cote Winamax dépasse 1 (pari à valeur). N'utilise QUE les références de la liste.
+3. Propose un combiné de 2 ou 3 références de matchs différents, parmi les plus solides, avec sa probabilité totale.
+Probabilités calibrées : ne gonfle rien, ne promets rien. Si tu manques d'infos récentes, dis-le dans l'avertissement.
+Réponds UNIQUEMENT avec un objet JSON valide, en français :
+{"paris":[{"ref":"R12","proba":62,"explication":"2 phrases"}],"combine":{"refs":["R3","R20"],"proba_totale":35,"explication":"2 phrases"},"avertissement":"1 phrase honnête"}`;
+  try{
+    const {data:r,web,src}=await gemini(prompt);
+    const get=x=>{const n=parseInt(String(x||'').replace(/\D/g,''),10);return refs[n-1]};
+    const paris=(Array.isArray(r.paris)?r.paris:[]).map(p=>({...get(p.ref),proba:num(p.proba),explication:String(p.explication||'')})).filter(p=>p.o&&p.proba>0&&p.proba<100);
+    const cb=r.combine&&Array.isArray(r.combine.refs)?{legs:r.combine.refs.map(get).filter(Boolean),pt:num(r.combine.proba_totale),explication:String(r.combine.explication||'')}:null;
+    if(!paris.length&&!cb)throw new Error('Réponse incomplète, réessaie.');
+    propIA={paris,cb,web,src,avert:String(r.avertissement||'')};$('pIAEtat').textContent='';renderPropIA();
+  }catch(e){$('pIAEtat').textContent=e instanceof TypeError?'Impossible de joindre Gemini (connexion ?).':e.message}
+  finally{$('pIA').disabled=false}
+};
+function renderPropIA(){
+  if(!propIA){$('pIARes').innerHTML='';return}
+  const {paris,cb,web,src,avert}=propIA;
+  const card=p=>{const k=legKey(p.ev,p.m.key,p.o),e=p.proba/100*p.o.price-1;return `<div class="mc"><div class="mh"><span>${esc(new Date(p.ev.commence_time).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · ${esc(p.ev.sport_title||'')}</span>${evTag(e)}</div><b>${esc(p.ev.home_team)} – ${esc(p.ev.away_team)}</b><div style="font-size:18px;font-weight:600">${esc(pariNom(p.ev,p.m.key,p.o))}</div><div class="kpis" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div style="padding:8px"><span>Winamax</span><b style="font-size:20px">${f2(p.o.price)}</b></div><div style="padding:8px"><span>Chance IA</span><b style="font-size:20px">${Math.round(p.proba)} %</b></div><div style="padding:8px"><span>Marché</span><b style="font-size:20px">${Math.round(p.o.cons*100)} %</b></div></div><p class="note" style="margin:6px 0">${esc(p.explication)}</p><div class="row" style="margin-top:6px"><button class="ghost" data-ik="${esc(k)}" data-ev="${esc(p.ev.id)}" data-mk="${p.m.key}" data-pt="${p.m.pt}" data-n="${esc(p.o.name)}" data-pp="${p.proba}">${combi.some(l=>l.key===k)?'Dans le combiné ✓':'+ Combiné'}</button></div></div>`};
+  let cbh='';
+  if(cb&&cb.legs.length){const C=cb.legs.reduce((x,l)=>x*l.o.price,1),e=cb.pt>0?cb.pt/100*C-1:null;cbh=`<div class="comp">Combiné proposé</div><div class="box ia"><ul>${cb.legs.map(l=>`<li><b>${esc(l.ev.home_team)} – ${esc(l.ev.away_team)}</b> : ${esc(pariNom(l.ev,l.m.key,l.o))} @ ${f2(l.o.price)}</li>`).join('')}</ul><div class="kpis"><div><span>Chance que ça passe (IA)</span><b>${cb.pt>0?f2(cb.pt)+' %':'?'}</b></div><div><span>Cote totale Winamax</span><b>${f2(C)}</b></div><div><span>Valeur selon l'IA</span><b class="${e>0?'pos':'neg'}">${e==null?'?':(e>0?'+':'')+f2(e*100)+' %'}</b></div></div><p class="mute">${esc(cb.explication)}</p><button class="y" id="pIALoad">Charger dans mon combiné</button></div>`}
+  $('pIARes').innerHTML=`<p style="margin:12px 0 0">${web?'':'<span class="tag r">sans recherche web : infos possiblement datées</span> '}${esc(avert)}</p>${paris.length?`<div class="comp">Paris simples</div><div class="mlist">${paris.map(card).join('')}</div>`:''}${cbh}${srcHtml(src)}`;
+}
+$('pIARes').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='pIALoad'){combi=propIA.cb.legs.map(l=>({id:uidGen(),key:legKey(l.ev,l.m.key,l.o),nom:`${l.ev.home_team} – ${l.ev.away_team} : ${pariNom(l.ev,l.m.key,l.o)}`,p:l.o.cons*100,c:l.o.price,ev:l.ev.id}));saveCombi();renderCombi();show('combi');scrollTo(0,0);return}
+  const k=b.dataset.ik;if(!k)return;
+  if(combi.some(l=>l.key===k))combi=combi.filter(l=>l.key!==k);
+  else{const p=propIA.paris.find(x=>legKey(x.ev,x.m.key,x.o)===k);if(!p)return;combi.push({id:uidGen(),key:k,nom:`${p.ev.home_team} – ${p.ev.away_team} : ${pariNom(p.ev,p.m.key,p.o)}`,p:p.proba,c:p.o.price,ev:p.ev.id})}
+  saveCombi();renderCombi();renderPropIA();
+};
+
 
 /* ---------- budget ---------- */
 const moisCourant=()=>today().slice(0,7);
