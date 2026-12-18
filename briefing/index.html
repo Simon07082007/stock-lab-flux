@@ -2,87 +2,129 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1410">
-<title>Briefing d'avant-match – Stock Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b09">
+<title>Briefing – Stock Lab</title>
 <link rel="icon" href="../icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b1410;--card:#14211b;--line:#24362c;--ink:#eef3ee;--mute:#8fa39a;--soft:#b7c6be;--acc:#c6f432;--red:#ff6b6b;--blue:#5aa9ff}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
-button,input{font:inherit}
-button{min-height:44px;border:0;border-radius:12px;padding:0 16px;font-weight:600;cursor:pointer;background:var(--acc);color:var(--bg)}
-button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button:disabled{opacity:.5}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+:root{color-scheme:dark;--bg:#070b09;--s1:#0f1713;--s2:#16211b;--s3:#1f2d25;--line:#ffffff14;--ink:#f1f5f2;--soft:#b9c7bf;--mute:#7f9187;--acc:#c6f432;--acc2:#e6ff9a;--red:#ff6470;--amber:#ffc24b;--r:20px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh;background:radial-gradient(1200px 500px at 50% -220px,#c6f43222,transparent 70%) no-repeat,var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:12px}
 a{color:var(--acc)}
-.wrap{max-width:760px;margin:0 auto;padding:0 16px}
-header .wrap{padding-top:22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-header h1{font-size:30px}header h1 span{color:var(--acc)}
-.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
-#acc{margin:16px 0;background:var(--card);border-radius:16px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-#acc span{font-size:14px;color:var(--soft)}
-nav{display:flex;gap:8px;margin:6px 0 14px}
-nav button{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:22px;min-height:40px}
-nav button[aria-selected=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.wrap{max-width:820px;margin:0 auto;padding:0 18px}
+.btn{min-height:44px;border-radius:14px;padding:0 18px;font-weight:700;background:var(--acc);color:#0b1208}
+.btn.g{background:var(--s2);color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.5}
+
+header .wrap{padding-top:calc(22px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo i{width:42px;height:42px;border-radius:14px;background:var(--acc);display:grid;place-items:center;flex:none}
+.logo h1{font-size:22px}.logo p{margin:0;font-size:12px;color:var(--mute)}
+#me{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;min-height:44px;font-size:13px;color:var(--soft)}
+#me b{width:34px;height:34px;border-radius:50%;background:var(--s3);display:grid;place-items:center;color:var(--acc);font-size:14px}
+.seg{display:flex;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:4px;margin:22px 0 14px;gap:4px}
+.seg button{flex:1;min-height:40px;border-radius:12px;font-weight:600;color:var(--soft)}
+.seg button[aria-selected=true]{background:var(--s3);color:var(--ink);box-shadow:0 1px 0 #ffffff10 inset}
+.seg button span{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:10px;background:var(--acc);color:#0b1208;font-size:12px}
+#msg{font-size:13px;color:var(--soft);min-height:18px;margin:0 0 6px}
 .panel{display:none}.panel.on{display:block}
-.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
-.bh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;color:var(--ink);padding:0;min-height:0;text-align:left;font-weight:400}
-.bh b{font-size:17px}.meta{font-size:13px;color:var(--mute)}
-.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:8px;padding:2px 8px;white-space:nowrap}
-.t-ok{background:var(--acc);color:var(--bg)}.t-wait{background:#24362c;color:var(--soft)}.t-ko{background:var(--red);color:#1a0b0b}.t-prob{background:#ffc24b;color:#1a1300}
-.det{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:14px}
-.det h3{font-size:15px;color:var(--acc);margin-bottom:6px}
-.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.cols ol{margin:0;padding-left:20px;font-size:14px}
-.form{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--soft)}
-.form i{font-style:normal;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:12px}
-.fV{background:var(--acc);color:var(--bg)}.fN{background:#3a4d43;color:var(--ink)}.fD{background:var(--red);color:#1a0b0b}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--mute);font-weight:600}
-td.n{text-align:right;white-space:nowrap}
-ul{margin:0;padding-left:20px}
-.avis{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--ink)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-.chips button{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:40px;border-radius:20px}
-.chips button.on{background:var(--ink);color:var(--bg)}
-.ev{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.ev:last-child{border:0}
-.ev .w{flex:1}.ev .h{width:72px;font-size:13px;color:var(--mute)}
-.star{width:44px;height:44px;padding:0;background:transparent;color:var(--mute);border:1px solid var(--line);border-radius:22px;font-size:20px;line-height:1}
-.star.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
-.note{font-size:13px;color:var(--mute)}
-#msg{min-height:20px;font-size:14px;color:var(--soft);margin:6px 0}
-.empty{color:var(--mute);text-align:center;padding:30px 10px}
-@media(max-width:520px){.cols{grid-template-columns:minmax(0,1fr)}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px 6px;padding:2px 18px 8px}
+.chips::-webkit-scrollbar{display:none}
+.chips button,.chips select{flex:none;min-height:38px;border-radius:999px;padding:0 14px;background:var(--s1);border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--soft)}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.day{font:600 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:20px 2px 10px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.m{position:relative;display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 14px 16px;transition:transform .15s,border-color .15s}
+.m:hover{border-color:#c6f43244;transform:translateY(-1px)}
+.m .open{position:absolute;inset:0;border-radius:var(--r)}
+.time{width:54px;text-align:center;flex:none}
+.time b{display:block;font:700 18px "Space Grotesk",sans-serif}
+.time small{font-size:11px;color:var(--mute)}
+.teams{flex:1;display:grid;gap:8px}
+.tm{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.crest{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 10px Inter,sans-serif;color:#0b1208;flex:none;box-shadow:0 0 0 2px #ffffff14}
+.star{position:relative;z-index:1;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--s3);color:var(--mute);flex:none}
+.star.on{background:var(--acc);color:#0b1208}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.b-ok{background:#c6f4321f;color:var(--acc)}.b-wait{background:#ffffff10;color:var(--soft)}.b-prob{background:#ffc24b1f;color:var(--amber)}.b-ko{background:#ff64701f;color:var(--red)}
+.b-ok::before,.b-wait::before,.b-prob::before,.b-ko::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.empty{text-align:center;color:var(--mute);padding:40px 16px}
+.empty h3{color:var(--ink);font-size:18px;margin-bottom:6px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.note{font-size:12.5px;color:var(--mute)}
+.skel{height:76px;border-radius:var(--r);background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.2s infinite linear}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* feuille de match */
+dialog{border:0;padding:0;background:transparent;color:var(--ink);max-width:none;max-height:none;width:100%;height:100%;margin:0}
+dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+.sheet{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,600px);max-height:94vh;overflow:auto;background:var(--s1);border:1px solid var(--line);border-radius:28px 28px 0 0;padding:10px 18px calc(24px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+@keyframes up{from{transform:translate(-50%,30px);opacity:0}}
+@media(min-width:700px){.sheet{bottom:auto;top:4vh;border-radius:28px;max-height:92vh}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 8px}
+.close{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;background:var(--s2);display:grid;place-items:center}
+.hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center;padding:18px 0 14px}
+.hero .crest{width:58px;height:58px;font-size:16px;margin:0 auto 8px}
+.hero b{font-size:15px;display:block}
+.vs b{font:700 26px "Space Grotesk",sans-serif;display:block}
+.vs small{color:var(--mute);font-size:12px}
+.seg2{display:flex;gap:6px;margin:6px 0 14px}
+.seg2 button{flex:1;min-height:38px;border-radius:12px;background:var(--s2);font-weight:600;font-size:14px;color:var(--soft)}
+.seg2 button[aria-selected=true]{background:var(--acc);color:#0b1208}
+.pitch{position:relative;aspect-ratio:68/100;border-radius:22px;overflow:hidden;background:repeating-linear-gradient(180deg,#14713f 0 10%,#167b45 10% 20%);box-shadow:inset 0 0 0 2px #ffffff30}
+.pitch .ln{position:absolute;border:2px solid #ffffff38}
+.pl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;width:21%}
+.pl i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 11px Inter,sans-serif;color:#0b1208;box-shadow:0 2px 6px #0006,0 0 0 2px #fff}
+.pl span{font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fm{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin:8px 2px}
+.lst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lst ol{margin:6px 0 0;padding-left:18px;font-size:14px}
+.sec{margin-top:16px}.sec h3{font-size:14px;color:var(--acc);margin-bottom:8px;font-family:Inter,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.sec ul{margin:0;padding-left:18px;font-size:14px;color:var(--soft)}
+.avis{background:linear-gradient(135deg,#c6f43216,#c6f43205);border:1px solid #c6f43230;border-radius:18px;padding:14px 16px;font-size:15px}
+.form{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--soft);margin-bottom:6px}
+.form em{flex:1;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.form i{font-style:normal;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px}
+.fV{background:var(--acc);color:#0b1208}.fN{background:var(--s3)}.fD{background:var(--red);color:#1a0b0b}
+.odds{display:grid;gap:8px}
+.odd{display:grid;grid-template-columns:1fr auto;gap:4px 10px;background:var(--s2);border-radius:14px;padding:10px 14px}
+.odd b{font:700 18px "Space Grotesk",sans-serif;text-align:right}
+.odd small{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.bar{height:6px;border-radius:3px;background:var(--s3);grid-column:1/-1;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+input.k{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--s2);padding:0 14px;margin:8px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-<div><h1>Briefing <span>d'avant-match</span></h1><p class="sub">Compo, absents, forme, cotes Winamax et avis de l'IA, 50 min avant le coup d'envoi.</p></div>
+<div class="logo"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b1208" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg></i><div><h1>Briefing</h1><p>Compos, forme et cotes avant chaque match</p></div></div>
+<button id="me" aria-label="Mon compte"><b>?</b><span>Connexion</span></button>
 </div></header>
 <main class="wrap">
-<div id="acc"><span>Chargement…</span></div>
-<nav role="tablist"><button data-t="brief" aria-selected="true">Mes briefings</button><button data-t="suivre" aria-selected="false">Suivre des matchs</button></nav>
-<div id="msg"></div>
+<div class="seg" role="tablist"><button data-t="matchs" aria-selected="true">Matchs</button><button data-t="brief" aria-selected="false">Mes briefings<span id="nb" hidden></span></button></div>
+<p id="msg" role="status"></p>
 
-<section class="panel on" id="p-brief"><div id="bList"><p class="empty">Connecte-toi pour voir tes briefings.</p></div></section>
-
-<section class="panel" id="p-suivre">
-<div class="card" id="fol"></div>
+<section class="panel on" id="p-matchs">
 <div class="chips" id="comps"></div>
-<div class="card" id="evs"><p class="empty">Choisis une compétition.</p></div>
-<p class="note">Liste des matchs : The Odds API (ne consomme pas de crédits). Le robot vérifie toutes les 5 minutes ; à partir de 55 min avant le match, il attend la compo officielle puis t'envoie le briefing (au plus tard 25 min avant).</p>
-<details class="card"><summary><b>Réglage du robot (une seule fois)</b></summary>
-<p class="note" style="font-size:14px">Dans ton dépôt GitHub : <a href="https://github.com/Simon07082007/stock-lab-flux/settings/secrets/actions" target="_blank" rel="noopener">Settings → Secrets and variables → Actions</a>, ajoute deux secrets avec « New repository secret » :</p>
-<ul class="note" style="font-size:14px"><li><b>ODDS_API_KEY</b> : ta clé The Odds API</li><li><b>GEMINI_API_KEY</b> : ta clé Gemini</li></ul>
-</details>
+<div id="evs"><div class="skel"></div></div>
+</section>
+
+<section class="panel" id="p-brief"><div id="bList"></div>
+<details class="card" style="margin-top:20px"><summary><b>Réglage du robot (une seule fois)</b></summary>
+<p class="note" style="font-size:14px">Dans <a href="https://github.com/Simon07082007/stock-lab-flux/settings/secrets/actions" target="_blank" rel="noopener">Settings → Secrets and variables → Actions</a> de ton dépôt, ajoute <b>ODDS_API_KEY</b> (clé The Odds API) et <b>GEMINI_API_KEY</b> (clé Gemini). Le robot prépare alors le briefing ~50 min avant chaque match suivi et t'envoie une notification.</p></details>
 </section>
 </main>
+
+<dialog id="sheet" aria-label="Match"><div class="sheet" id="sh"></div></dialog>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -93,27 +135,33 @@ ul{margin:0;padding-left:20px}
 const FB_CONFIG={apiKey:"AIzaSyDEX_WuqfSx8PyrDv9VgDFohxrTOWYi6hA",authDomain:"stock-lab-3c134.firebaseapp.com",projectId:"stock-lab-3c134",storageBucket:"stock-lab-3c134.firebasestorage.app",messagingSenderId:"426655646314",appId:"1:426655646314:web:085d02b87a40e792144013"};
 const FCM_VAPID='BM7Upf-FrqrkUwQnoD8Q7LLKyrJt2Rpi5CfOK8IyrYjvafHHsBN5OKpHvZQXzU1gY-o4z0h5fvaZiiA7RD52gj8';
 const COMPS=[['soccer_france_ligue_one','Ligue 1'],['soccer_epl','Premier League'],['soccer_uefa_champs_league','Ligue des champions'],['soccer_spain_la_liga','Liga'],['soccer_italy_serie_a','Serie A'],['soccer_germany_bundesliga','Bundesliga'],['soccer_france_ligue_two','Ligue 2'],['soccer_uefa_europa_league','Ligue Europa']];
+const CUP=/cup|coupe|copa|pokal|coppa|trophée|super/i;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f2=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const store={get(k,d){try{const v=localStorage.getItem('slbc_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('slbc_'+k,JSON.stringify(v))}catch(e){}}};
-const when=t=>new Date(t).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const hhmm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const dayOf=t=>{const d=new Date(t),n=new Date(),k=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),D=(k(d)-k(n))/864e5;return D===0?"Aujourd'hui":D===1?'Demain':d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};
 const msg=(t,err)=>{$('msg').textContent=t||'';$('msg').style.color=err?'var(--red)':''};
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h%360};
+const ini=s=>String(s||'?').replace(/^(FC|AS|AC|SC|RC|OGC|US|Stade|Olympique|Real|Atlético|Club)\s+/i,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const crest=n=>`<span class="crest" style="background:hsl(${hue(n)} 75% 62%)" aria-hidden="true">${esc(ini(n))}</span>`;
+const STAR='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const STAR0='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 
-let db=null,user=null,uref=null,follow=[],briefs=[],open=decodeURIComponent(location.hash.slice(1))||null,unsub=[];
+let db=null,user=null,uref=null,follow=[],briefs=[],unsub=[],events=[],extra=[],comp=store.get('briefComp',COMPS[1][0]),cur=null,tab='compo';
 
-/* onglets */
-const tabs=[...document.querySelectorAll('nav button')];
+/* ---------- onglets ---------- */
+const tabs=[...document.querySelectorAll('.seg button')];
 function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t))}
-tabs.forEach(b=>b.onclick=()=>{show(b.dataset.t);if(b.dataset.t==='suivre'&&!$('comps').children.length)renderComps()});
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 
-/* compte + notifications */
-function renderAcc(){
+/* ---------- compte ---------- */
+function renderMe(){
   const n=typeof Notification!=='undefined'?Notification.permission:'default';
-  if(!user){$('acc').innerHTML='<span>Connecte-toi avec le même compte Google que Stock Lab Flux.</span><button id="in">Se connecter</button>';$('in').onclick=signIn;return}
-  $('acc').innerHTML=`<span>Connecté · ${esc(user.email||'')}${n==='granted'?' · notifications activées ✓':''}</span>${n==='granted'?'':'<button id="notif">Activer les notifications</button>'}`;
-  if($('notif'))$('notif').onclick=()=>enableNotif(false);
+  $('me').innerHTML=user?`<b>${esc((user.displayName||user.email||'?')[0].toUpperCase())}</b><span>${n==='granted'?'Notifs ✓':'Activer les notifs'}</span>`:'<b>?</b><span>Se connecter</span>';
 }
+$('me').onclick=()=>{if(!user)return signIn();if(Notification.permission!=='granted')return enableNotif(false);msg('Connecté : '+(user.email||'')+' · notifications activées sur cet appareil.')};
 async function signIn(){const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});try{await firebase.auth().signInWithPopup(pr)}catch(e){if(/popup/i.test(e.code||'')&&!/closed-by-user/.test(e.code||''))return firebase.auth().signInWithRedirect(pr);msg('Connexion impossible : '+(e.code||e.message),true)}}
 async function enableNotif(silent){
   try{
@@ -124,7 +172,7 @@ async function enableNotif(silent){
     const tok=await firebase.messaging().getToken({vapidKey:FCM_VAPID,serviceWorkerRegistration:reg});
     if(!tok)throw new Error('aucun jeton reçu');
     await uref.set({tokens:firebase.firestore.FieldValue.arrayUnion(tok)},{merge:true});
-    if(!silent)msg('Notifications activées sur cet appareil ✓');renderAcc();
+    if(!silent)msg('Notifications activées sur cet appareil ✓');renderMe();
   }catch(e){if(!silent)msg('Activation impossible : '+e.message,true)}
 }
 function init(){
@@ -132,107 +180,175 @@ function init(){
   firebase.initializeApp(FB_CONFIG);db=firebase.firestore();
   firebase.auth().getRedirectResult().catch(e=>msg('Connexion impossible : '+(e.code||e.message),true));
   firebase.auth().onAuthStateChanged(u=>{
-    unsub.forEach(f=>f());unsub=[];user=u;uref=u?db.collection('users').doc(u.uid):null;renderAcc();
-    if(!u){$('bList').innerHTML='<p class="empty">Connecte-toi pour voir tes briefings.</p>';return}
+    unsub.forEach(f=>f());unsub=[];user=u;uref=u?db.collection('users').doc(u.uid):null;renderMe();
+    if(!u){follow=[];briefs=[];renderBriefs();renderEvs();return}
     if(typeof Notification!=='undefined'&&Notification.permission==='granted')enableNotif(true);
-    unsub.push(uref.collection('brief').doc('follow').onSnapshot(s=>{follow=(s.data()||{}).items||[];renderFollow();renderEvs();renderBriefs()},e=>msg('Lecture des matchs suivis impossible : '+e.message,true)));
-    unsub.push(uref.collection('briefings').orderBy('t','desc').limit(40).onSnapshot(s=>{briefs=s.docs.map(d=>d.data());renderBriefs()},e=>msg('Lecture des briefings impossible : '+e.message,true)));
+    unsub.push(uref.collection('brief').doc('follow').onSnapshot(s=>{follow=(s.data()||{}).items||[];renderEvs();renderBriefs()},e=>msg('Lecture des matchs suivis impossible : '+e.message,true)));
+    unsub.push(uref.collection('briefings').orderBy('t','desc').limit(40).onSnapshot(s=>{briefs=s.docs.map(d=>d.data());renderBriefs();if(cur)renderSheet();openFromHash()},e=>msg('Lecture des briefings impossible : '+e.message,true)));
   });
 }
 
-/* briefings */
-const formeHtml=s=>[...String(s||'')].map(c=>`<i class="f${/[VND]/.test(c)?c:'N'}" aria-label="${c==='V'?'victoire':c==='D'?'défaite':'nul'}">${esc(c)}</i>`).join('');
-function status(b){
-  if(b.erreur&&b.final)return '<span class="tag t-ko">Erreur</span>';
-  if(b.final)return b.compo_confirmee?'<span class="tag t-ok">Compo officielle ✓</span>':'<span class="tag t-prob">Compo probable</span>';
-  return '<span class="tag t-wait">En attente de la compo</span>';
-}
-function detail(b){
-  if(b.erreur&&!b.final)return `<div class="det"><p class="note">Dernier essai raté (${esc(b.erreur)}) : le robot réessaie.</p></div>`;
-  if(b.erreur)return `<div class="det"><p class="note">${esc(b.erreur)}</p></div>`;
-  if(!b.final)return `<div class="det"><p class="note">Le robot attend la compo officielle et t'enverra le briefing dès qu'elle sort (au plus tard 25 min avant le match).</p>${cotesHtml(b)}</div>`;
-  const side=(n,s)=>`<div><b>${esc(n)}</b> <span class="meta">${esc(s.formation||'')}${s.entraineur?' · '+esc(s.entraineur):''}</span><ol>${(s.titulaires||[]).map(p=>`<li>${esc(p)}</li>`).join('')||'<li class="note">inconnue</li>'}</ol></div>`;
-  return `<div class="det">
-  ${b.avis?`<div><h3>Avis de l'IA</h3><div class="avis">${esc(b.avis)}</div></div>`:''}
-  <div><h3>${b.compo_confirmee?'Compos officielles':'Compos probables (non confirmées)'}</h3><div class="cols">${side(b.home,b.domicile||{})}${side(b.away,b.exterieur||{})}</div></div>
-  ${(b.surprises||[]).length?`<div><h3>Surprises</h3><ul>${b.surprises.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-  <div><h3>Absents</h3>${(b.absents||[]).length?`<ul>${b.absents.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Aucun absent signalé.</p>'}</div>
-  <div><h3>Forme (5 derniers)</h3><div class="form">${esc(b.home)} ${formeHtml(b.forme&&b.forme.domicile)}</div><div class="form" style="margin-top:6px">${esc(b.away)} ${formeHtml(b.forme&&b.forme.exterieur)}</div></div>
-  ${(b.points_cles||[]).length?`<div><h3>Points clés</h3><ul>${b.points_cles.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
-  ${cotesHtml(b)}
-  ${(b.sources||[]).length?`<details><summary class="note">Sources</summary><ul class="note">${b.sources.filter(s=>/^https:\/\//.test(s.url||'')).map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre||s.url)}</a></li>`).join('')}</ul></details>`:''}
-  ${b.web===false?'<p class="note">⚠ Gemini n\'a pas pu chercher sur le web : infos possiblement datées.</p>':''}
-  </div>`;
-}
-function cotesHtml(b){
-  if(!(b.cotes||[]).length)return b.winamax===false?'<p class="note">Match pas (encore) proposé par Winamax.</p>':'';
-  return `<div><h3>Cotes Winamax</h3><table><thead><tr><th>Pari</th><th class="n">Cote</th><th class="n">Chance</th><th class="n">Valeur</th></tr></thead><tbody>${b.cotes.map(c=>`<tr><td>${esc(c.label)}</td><td class="n"><b>${f2(c.cote)}</b></td><td class="n">${esc(c.chance)} %</td><td class="n" style="color:${c.valeur>0?'var(--acc)':'var(--mute)'}">${c.valeur>0?'+':''}${String(c.valeur).replace('.',',')} %</td></tr>`).join('')}</tbody></table><p class="note">Chance = estimation de tous les sites français, marges retirées. Valeur verte = Winamax paie plus que le risque.</p></div>`;
-}
-function renderBriefs(){
-  const ids=new Set(briefs.map(b=>String(b.id))),pending=follow.filter(f=>!ids.has(String(f.id))).sort((a,b)=>a.t-b.t);
-  let h='';
-  if(pending.length)h+=`<h2 style="font-size:18px;margin:4px 0 8px">À venir</h2>`+pending.map(f=>`<div class="card"><div class="bh"><div><b>${esc(f.home)} – ${esc(f.away)}</b><div class="meta">${esc(f.sport_title||'')} · ${esc(when(f.t))}</div></div><span class="tag t-wait">Briefing ~50 min avant</span></div></div>`).join('');
-  if(briefs.length)h+=`<h2 style="font-size:18px;margin:14px 0 8px">Briefings</h2>`+briefs.map(b=>{const id=String(b.id),o=open===id;return `<div class="card" id="b-${esc(id)}"><button class="bh" data-b="${esc(id)}" aria-expanded="${o}"><div><b>${esc(b.home)} – ${esc(b.away)}</b><div class="meta">${esc(b.competition||'')} · ${esc(when(b.t))}</div></div>${status(b)}</button>${o?detail(b):''}</div>`}).join('');
-  $('bList').innerHTML=h||'<p class="empty">Aucun briefing pour l\'instant. Va dans « Suivre des matchs » et mets une ⭐ sur les matchs qui t\'intéressent.</p>';
-  if(open&&briefs.some(b=>String(b.id)===open)){const el=document.getElementById('b-'+open);if(el&&!renderBriefs.done){renderBriefs.done=true;el.scrollIntoView({block:'start'})}}
-}
-$('bList').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;open=open===b.dataset.b?null:b.dataset.b;history.replaceState(null,'',open?'#'+encodeURIComponent(open):location.pathname);renderBriefs()};
-addEventListener('hashchange',()=>{open=decodeURIComponent(location.hash.slice(1))||null;show('brief');renderBriefs()});
-
-/* suivre des matchs */
-let comp=store.get('briefComp',COMPS[0][0]),events=[];
-let extra=[];
-const CUP=/cup|coupe|copa|pokal|coppa|trophée|super|league cup|carabao|fa cup/i;
+/* ---------- compétitions et matchs ---------- */
 async function loadSports(){
   const key=store.get('key','');if(!key)return;
   const c=store.get('sportsList',null);let L=c&&Date.now()-c.t<6*3600e3?c.d:null;
   if(!L){try{const r=await fetch(`https://api.the-odds-api.com/v4/sports?apiKey=${encodeURIComponent(key)}`);if(!r.ok)return;L=await r.json();store.set('sportsList',{t:Date.now(),d:L})}catch(e){return}}
   const known=new Set(COMPS.map(x=>x[0]));
   extra=(L||[]).filter(s=>s.group==='Soccer'&&s.active&&!s.has_outrights&&!known.has(s.key)).sort((a,b)=>(CUP.test(b.title)-CUP.test(a.title))||(/france/i.test(b.key)-/france/i.test(a.key))||a.title.localeCompare(b.title)).map(s=>[s.key,s.title]);
-  renderComps(true);
+  renderComps();
 }
-function renderComps(noLoad){
+function renderComps(){
   const all=[...COMPS,...extra.filter(([k,n])=>CUP.test(n)||/france/i.test(k)).slice(0,12)];
-  if(comp&&!all.some(x=>x[0]===comp)&&extra.some(x=>x[0]===comp))all.push(extra.find(x=>x[0]===comp));
-  $('comps').innerHTML=all.map(([k,n])=>`<button data-c="${k}" class="${k===comp?'on':''}">${esc(n)}</button>`).join('')+(extra.length?`<select id="more" aria-label="Autres compétitions" style="flex:none;min-height:40px;border-radius:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 12px"><option value="">Autres compétitions…</option>${extra.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select>`:'');
-  if($('more'))$('more').onchange=e=>{if(!e.target.value)return;comp=e.target.value;store.set('briefComp',comp);renderComps()};
-  if(!noLoad)loadEvs();
-  if(!extra.length&&!loadSports.done){loadSports.done=true;loadSports()}
+  if(!all.some(x=>x[0]===comp)){const e=extra.find(x=>x[0]===comp);if(e)all.push(e)}
+  $('comps').innerHTML=all.map(([k,n])=>`<button data-c="${esc(k)}" class="${k===comp?'on':''}">${esc(n)}</button>`).join('')+(extra.length?`<select id="more" aria-label="Autres compétitions"><option value="">Autres…</option>${extra.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select>`:'');
+  if($('more'))$('more').onchange=e=>{if(e.target.value)pick(e.target.value)};
 }
-$('comps').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;comp=b.dataset.c;store.set('briefComp',comp);renderComps()};
+function pick(k){comp=k;store.set('briefComp',k);renderComps();loadEvs()}
+$('comps').onclick=e=>{const b=e.target.closest('[data-c]');if(b)pick(b.dataset.c)};
 async function loadEvs(){
   const key=store.get('key','');
-  if(!key){$('evs').innerHTML=`<p class="note">Colle ta clé The Odds API pour voir les matchs :</p><input id="ok" type="password" autocomplete="off" style="width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px"><button id="oks" style="margin-top:8px">Enregistrer</button>`;$('oks').onclick=()=>{store.set('key',$('ok').value.trim());loadEvs()};return}
+  if(!key){$('evs').innerHTML=`<div class="card"><h3 style="font-size:17px">Ta clé The Odds API</h3><p class="note">Pour afficher les matchs (ne consomme pas de crédits).</p><input class="k" id="ok" type="password" autocomplete="off" aria-label="Clé The Odds API"><button class="btn" id="oks">Enregistrer</button></div>`;$('oks').onclick=()=>{store.set('key',$('ok').value.trim());loadSports();loadEvs()};return}
   const c=store.get('ev_'+comp,null);
   if(c&&Date.now()-c.t<3600e3){events=c.d;renderEvs();return}
-  $('evs').innerHTML='<p class="empty">Chargement…</p>';
+  $('evs').innerHTML='<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
   try{
-    const r=await fetch(`https://api.the-odds-api.com/v4/sports/${comp}/events?apiKey=${encodeURIComponent(key)}&dateFormat=iso`);
-    if(r.status===401)throw new Error('clé The Odds API refusée');if(r.status===429)throw new Error('crédits The Odds API épuisés pour ce mois');
-    if(!r.ok)throw new Error('erreur '+r.status);
+    const r=await fetch(`https://api.the-odds-api.com/v4/sports/${encodeURIComponent(comp)}/events?apiKey=${encodeURIComponent(key)}&dateFormat=iso`);
+    if(r.status===401)throw new Error('clé The Odds API refusée');if(r.status===429)throw new Error('crédits The Odds API épuisés pour ce mois');if(!r.ok)throw new Error('erreur '+r.status);
     events=(await r.json())||[];store.set('ev_'+comp,{t:Date.now(),d:events});renderEvs();
-  }catch(e){$('evs').innerHTML=`<p class="empty">Impossible de charger les matchs : ${esc(e instanceof TypeError?'le service de cotes ne répond pas. Souvent : crédits The Odds API épuisés pour ce mois, ou connexion coupée.':e.message)}</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="retry">Réessayer</button><button class="g" id="chg">Changer de clé</button></div>`;$('retry').onclick=loadEvs;$('chg').onclick=()=>{store.set('key','');loadEvs()}}
+  }catch(e){$('evs').innerHTML=`<div class="empty"><h3>Matchs indisponibles</h3><p>${esc(e instanceof TypeError?'Le service de cotes ne répond pas (connexion ?).':e.message)}</p><button class="btn" id="retry">Réessayer</button> <button class="btn g" id="chg">Changer de clé</button></div>`;$('retry').onclick=loadEvs;$('chg').onclick=()=>{store.set('key','');loadEvs()}}
 }
+const toItem=e=>({id:e.id,sport_key:e.sport_key,sport_title:e.sport_title||'',home:e.home_team,away:e.away_team,t:new Date(e.commence_time).getTime()});
+function card(it){
+  const on=follow.some(f=>f.id===it.id),b=briefs.find(x=>String(x.id)===String(it.id));
+  return `<div class="m">
+  <button class="open" data-o="${esc(it.id)}" aria-label="Ouvrir ${esc(it.home)} – ${esc(it.away)}"></button>
+  <div class="time"><b>${esc(hhmm(it.t))}</b><small>${b?'':on?'suivi':''}</small></div>
+  <div class="teams"><div class="tm">${crest(it.home)}<span>${esc(it.home)}</span></div><div class="tm">${crest(it.away)}<span>${esc(it.away)}</span></div></div>
+  ${b?statusBadge(b):''}
+  <button class="star${on?' on':''}" data-s="${esc(it.id)}" aria-pressed="${on}" aria-label="${on?'Ne plus suivre':'Suivre'} ${esc(it.home)} – ${esc(it.away)}">${on?STAR:STAR0}</button></div>`;
+}
+function grouped(items){const g=[];for(const it of items){const k=dayOf(it.t);let G=g.find(x=>x.k===k);if(!G)g.push(G={k,a:[]});G.a.push(it)}return g.map(G=>`<div class="day">${esc(G.k)}</div><div class="grid">${G.a.map(card).join('')}</div>`).join('')}
 function renderEvs(){
+  if(!events)return;
+  const now=Date.now()-2*3600e3,L=events.map(toItem).filter(x=>x.t>now).sort((a,b)=>a.t-b.t).slice(0,50);
   if(!$('comps').children.length)return;
-  const now=Date.now(),L=events.filter(e=>new Date(e.commence_time).getTime()>now).sort((a,b)=>a.commence_time<b.commence_time?-1:1).slice(0,40);
-  $('evs').innerHTML=L.length?L.map(e=>{const on=follow.some(f=>f.id===e.id);return `<div class="ev"><span class="h">${esc(when(e.commence_time))}</span><span class="w">${esc(e.home_team)} – ${esc(e.away_team)}</span><button class="star${on?' on':''}" data-e="${esc(e.id)}" aria-pressed="${on}" aria-label="${on?'Ne plus suivre':'Suivre'} ${esc(e.home_team)} – ${esc(e.away_team)}">${on?'★':'☆'}</button></div>`}).join(''):'<p class="empty">Aucun match à venir dans cette compétition.</p>';
+  $('evs').innerHTML=L.length?grouped(L):'<div class="empty"><h3>Aucun match à venir</h3><p>Essaie une autre compétition.</p></div>';
 }
-$('evs').onclick=async e=>{
-  const b=e.target.closest('[data-e]');if(!b)return;
-  if(!uref){msg('Connecte-toi d\'abord.',true);return}
-  const ev=events.find(x=>x.id===b.dataset.e);if(!ev)return;
-  const items=follow.some(f=>f.id===ev.id)?follow.filter(f=>f.id!==ev.id):[...follow,{id:ev.id,sport_key:ev.sport_key,sport_title:ev.sport_title||'',home:ev.home_team,away:ev.away_team,t:new Date(ev.commence_time).getTime()}];
-  try{await uref.collection('brief').doc('follow').set({items},{merge:true});msg(items.length>follow.length?'Match suivi : tu recevras le briefing ~50 min avant.':'Match retiré.')}
-  catch(err){msg('Enregistrement impossible : '+err.message+(/permission/i.test(err.message)?' (règles Firestore à ajuster, dis-le à Claude)':''),true)}
-};
-function renderFollow(){
-  const L=[...follow].sort((a,b)=>a.t-b.t);
-  $('fol').innerHTML=`<b>Matchs suivis (${L.length})</b>`+(L.length?L.map(f=>`<div class="ev"><span class="h">${esc(when(f.t))}</span><span class="w">${esc(f.home)} – ${esc(f.away)}<br><span class="meta">${esc(f.sport_title||'')}</span></span><button class="star on" data-u="${esc(f.id)}" aria-label="Ne plus suivre ${esc(f.home)} – ${esc(f.away)}">★</button></div>`).join(''):'<p class="note" style="margin:6px 0 0">Aucun pour l\'instant : mets une ⭐ ci-dessous.</p>');
+async function toggleFollow(it){
+  if(!uref){msg('Connecte-toi d\'abord (en haut à droite).',true);return}
+  const on=follow.some(f=>f.id===it.id),items=on?follow.filter(f=>f.id!==it.id):[...follow,{id:it.id,sport_key:it.sport_key,sport_title:it.sport_title,home:it.home,away:it.away,t:it.t}];
+  try{await uref.collection('brief').doc('follow').set({items},{merge:true});msg(on?'Match retiré.':'Match suivi ⭐ : briefing et notification ~50 min avant.')}
+  catch(err){msg('Enregistrement impossible : '+err.message,true)}
 }
-$('fol').onclick=async e=>{const b=e.target.closest('[data-u]');if(!b||!uref)return;try{await uref.collection('brief').doc('follow').set({items:follow.filter(f=>f.id!==b.dataset.u)},{merge:true})}catch(err){msg('Impossible : '+err.message,true)}};
+function findItem(id){const e=events.find(x=>x.id===id);if(e)return toItem(e);const f=follow.find(x=>x.id===id);if(f)return f;const b=briefs.find(x=>String(x.id)===id);return b?{id:String(b.id),sport_key:b.sport_key,sport_title:b.competition,home:b.home,away:b.away,t:b.t}:null}
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-s]');if(s){const it=findItem(s.dataset.s);if(it)toggleFollow(it);return}
+  const o=e.target.closest('[data-o]');if(o){const it=findItem(o.dataset.o);if(it)openSheet(it)}
+});
 
-init();
+/* ---------- mes briefings ---------- */
+function statusBadge(b){if(b.erreur&&b.final)return '<span class="badge b-ko">Erreur</span>';if(b.final)return b.compo_confirmee?'<span class="badge b-ok">Compo ✓</span>':'<span class="badge b-prob">Probable</span>';return '<span class="badge b-wait">En attente</span>'}
+function renderBriefs(){
+  const now=Date.now()-3*3600e3,ids=new Set(briefs.map(b=>String(b.id)));
+  const up=follow.filter(f=>!ids.has(String(f.id))&&f.t>now).sort((a,b)=>a.t-b.t);
+  const done=briefs.map(b=>({id:String(b.id),sport_key:b.sport_key,sport_title:b.competition,home:b.home,away:b.away,t:b.t}));
+  const n=up.length+briefs.filter(b=>b.t>now).length;$('nb').hidden=!n;$('nb').textContent=n;
+  if(!user){$('bList').innerHTML='<div class="empty"><h3>Connecte-toi</h3><p>Avec le même compte Google que Stock Lab Flux.</p><button class="btn" id="si">Se connecter</button></div>';$('si').onclick=signIn;return}
+  $('bList').innerHTML=(up.length?`<div class="day">À venir · briefing ~50 min avant</div><div class="grid">${up.map(card).join('')}</div>`:'')+(done.length?`<div class="day">Briefings</div><div class="grid">${done.map(card).join('')}</div>`:'')||'<div class="empty"><h3>Aucun briefing</h3><p>Dans « Matchs », touche l\'étoile d\'un match pour recevoir son briefing.</p></div>';
+}
+
+/* ---------- feuille de match ---------- */
+let compoCache={};
+function openSheet(it){cur=it;tab='compo';$('sheet').showModal();renderSheet();history.replaceState(null,'','#'+encodeURIComponent(it.id));
+  const b=briefs.find(x=>String(x.id)===String(it.id));if(!(b&&b.final&&!b.erreur))loadCompo(false)}
+$('sheet').addEventListener('close',()=>{cur=null;history.replaceState(null,'',location.pathname)});
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').close()});
+function openFromHash(){const id=decodeURIComponent(location.hash.slice(1));if(id&&!cur){const it=findItem(id);if(it){show('brief');openSheet(it)}}}
+function dataFor(it){const b=briefs.find(x=>String(x.id)===String(it.id));if(b&&b.final&&!b.erreur)return {src:'robot',...b};const c=compoCache[it.id]||store.get('cp_'+it.id,null);return c?{src:'live',...c}:null}
+function renderSheet(){
+  const it=cur;if(!it)return;const d=dataFor(it),on=follow.some(f=>f.id===it.id);
+  const T=[['compo','Compo'],['infos','Infos'],['cotes','Cotes']];
+  let body='';
+  if(tab==='compo')body=compoHtml(it,d);else if(tab==='infos')body=infosHtml(d);else body=cotesHtml(d);
+  $('sh').innerHTML=`<div class="grab"></div><button class="close" id="cl" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="hero"><div>${crest(it.home)}<b>${esc(it.home)}</b></div><div class="vs"><b>${esc(hhmm(it.t))}</b><small>${esc(dayOf(it.t))}<br>${esc(it.sport_title||'')}</small></div><div>${crest(it.away)}<b>${esc(it.away)}</b></div></div>
+  <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">${d?(d.compo_confirmee?'<span class="badge b-ok">Compo officielle</span>':'<span class="badge b-prob">Compo probable</span>'):''}<button class="badge ${on?'b-ok':'b-wait'}" data-s="${esc(it.id)}" style="min-height:32px">${on?'★ Suivi · briefing auto':'☆ Suivre ce match'}</button></div>
+  <div class="seg2" role="tablist">${T.map(([k,n])=>`<button data-tab="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</div>${body}`;
+  $('cl').onclick=()=>$('sheet').close();
+  $('sh').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderSheet()});
+  if($('ref'))$('ref').onclick=()=>loadCompo(true);
+  if($('gk'))$('gks').onclick=()=>{store.set('gkey',$('gk').value.trim());loadCompo(true)};
+}
+function pitchHtml(d){
+  const rows=s=>{const f=String(s.formation||'').split(/[-–]/).map(Number).filter(n=>n>0);const n=(s.titulaires||[]).length;if(!f.length||1+f.reduce((a,b)=>a+b,0)!==n)return null;return [1,...f]};
+  const H=d.domicile||{},A=d.exterieur||{},rh=rows(H),ra=rows(A);
+  if(!rh||!ra)return null;
+  const short=nm=>{const p=String(nm).trim().split(/\s+/);if(p.length<2)return p[0]||'';let i=p.length-1;while(i>0&&/^(van|von|de|da|di|del|der|den|dos|du|le|la|mac|mc|ten|ter|el|al|ben)$/i.test(p[i-1]))i--;if(/^(mac|mc)$/i.test(p[i])&&i<p.length-1)i=i;return p.slice(i).join(' ')};
+  const side=(s,r,home,color)=>{let i=0;const out=[];const nR=r.length;r.forEach((cnt,ri)=>{const y=home?95-ri*(40/(nR-1)):5+ri*(40/(nR-1));for(let j=0;j<cnt;j++){const nm=s.titulaires[i++];const x=home?100-(j+1)*100/(cnt+1):(j+1)*100/(cnt+1);out.push(`<div class="pl" style="left:${x}%;top:${y}%"><i style="background:${color}">${esc(ini(nm))}</i><span>${esc(short(nm))}</span></div>`)}});return out.join('')};
+  return `<div class="fm"><span>${esc(d.away)} · ${esc(A.formation||'')}</span><span>${esc(A.entraineur||'')}</span></div>
+  <div class="pitch"><div class="ln" style="left:-2px;right:-2px;top:50%;height:0;border-width:2px 0 0"></div><div class="ln" style="left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)"></div><div class="ln" style="left:22%;right:22%;top:-2px;height:14%"></div><div class="ln" style="left:22%;right:22%;bottom:-2px;height:14%"></div>${side(A,ra,false,`hsl(${hue(d.away)} 75% 62%)`)}${side(H,rh,true,`hsl(${hue(d.home)} 75% 62%)`)}</div>
+  <div class="fm"><span>${esc(d.home)} · ${esc(H.formation||'')}</span><span>${esc(H.entraineur||'')}</span></div>`;
+}
+function compoHtml(it,d){
+  if(compoCache[it.id]==='loading')return '<div class="skel" style="height:340px"></div><p class="note" style="text-align:center">L\'IA cherche la compo… (20 à 60 s)</p>';
+  if(!store.get('gkey','')&&!d)return `<div class="card"><h3 style="font-size:17px">Ta clé Gemini</h3><p class="note">Pour que l'IA cherche les compos. Crée-la gratuitement sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p><input class="k" id="gk" type="password" autocomplete="off" aria-label="Clé Gemini"><button class="btn" id="gks">Enregistrer</button></div>`;
+  if(!d)return `<div class="empty"><h3>Pas encore de compo</h3><button class="btn" id="ref">Chercher la compo</button></div>`;
+  if(d.err)return `<div class="empty"><h3>Compo introuvable</h3><p>${esc(d.err)}</p><button class="btn" id="ref">Réessayer</button></div>`;
+  const P=pitchHtml(d),side=(n,s)=>`<div><b>${esc(n)}</b> <span class="note">${esc(s.formation||'')}</span><ol>${(s.titulaires||[]).map(p=>`<li>${esc(p)}</li>`).join('')||'<li class="note">inconnue</li>'}</ol></div>`;
+  return `${P||`<div class="lst">${side(d.home||it.home,d.domicile||{})}${side(d.away||it.away,d.exterieur||{})}</div>`}
+  ${(d.surprises||[]).length?`<div class="sec"><h3>Surprises</h3><ul>${d.surprises.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  <p class="note" style="text-align:center;margin-top:12px">${d.compo_confirmee?'Compo officielle':'Compo probable : l\'officielle sort ~1 h avant le match.'}${d.src==='live'?` · trouvée à ${esc(hhmm(d.at||Date.now()))}${d.web===false?' · sans recherche web':''}`:' · briefing du robot'}</p>
+  ${d.src==='live'?'<div style="text-align:center"><button class="btn g" id="ref">Actualiser</button></div>':''}`;
+}
+const formeHtml=s=>[...String(s||'')].map(c=>`<i class="f${/[VND]/.test(c)?c:'N'}">${esc(c)}</i>`).join('');
+function infosHtml(d){
+  if(!d||d.err)return '<div class="empty"><p>Ouvre l\'onglet Compo pour lancer la recherche.</p></div>';
+  return `${d.avis?`<div class="avis">${esc(d.avis)}</div>`:''}
+  <div class="sec"><h3>Forme · 5 derniers</h3><div class="form"><em>${esc(d.home)}</em>${formeHtml(d.forme&&d.forme.domicile)}</div><div class="form"><em>${esc(d.away)}</em>${formeHtml(d.forme&&d.forme.exterieur)}</div></div>
+  <div class="sec"><h3>Absents</h3>${(d.absents||[]).length?`<ul>${d.absents.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note">Aucun absent signalé.</p>'}</div>
+  ${(d.points_cles||[]).length?`<div class="sec"><h3>Points clés</h3><ul>${d.points_cles.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  ${(d.sources||[]).length?`<div class="sec"><h3>Sources</h3><ul>${d.sources.filter(s=>/^https:\/\//.test(s.url||'')).map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.titre||s.url)}</a></li>`).join('')}</ul></div>`:''}`;
+}
+function cotesHtml(d){
+  if(!d||!(d.cotes||[]).length)return '<div class="empty"><h3>Cotes dans le briefing</h3><p>Suis le match ⭐ : le robot ajoutera les cotes Winamax avec leur chance réelle ~50 min avant.</p></div>';
+  return `<div class="odds">${d.cotes.map(c=>`<div class="odd"><span><b style="font:600 15px Inter,sans-serif;text-align:left">${esc(c.label)}</b></span><b>${f2(c.cote)}</b><div class="bar"><i style="width:${Math.max(0,Math.min(100,c.chance))}%"></i></div><small>Chance ${esc(c.chance)} % · valeur <span style="color:${c.valeur>0?'var(--acc)':'inherit'}">${c.valeur>0?'+':''}${String(c.valeur).replace('.',',')} %</span></small></div>`).join('')}</div><p class="note" style="margin-top:10px">Chance = estimation de tous les sites français, marges retirées. Valeur positive = Winamax paie plus que le risque.</p>`;
+}
+
+/* ---------- recherche de compo (Gemini, dans le navigateur) ---------- */
+async function gemini(prompt){
+  const key=store.get('gkey',''),model=store.get('gmodel','')||'gemini-flash-latest';
+  const call=async tools=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),tools?75000:45000);try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(tools?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:0.2}})});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j?.error?.message||('Erreur '+r.status));e.status=r.status;throw e}return j}catch(e){if(e.name==='AbortError'){const x=new Error('Gemini a mis trop de temps');x.status=408;throw x}throw e}finally{clearTimeout(tm)}};
+  let j,web=true;
+  try{j=await call(true)}catch(e){if(e.status===401||e.status===403||(e.status===400&&/key/i.test(e.message)))throw new Error('clé Gemini refusée');web=false;j=await call(false)}
+  const c=j.candidates?.[0],text=(c?.content?.parts||[]).map(p=>p.text||'').join(''),a=text.indexOf('{'),b=text.lastIndexOf('}');
+  if(a<0||b<a)throw new Error('réponse illisible');
+  return {d:JSON.parse(text.slice(a,b+1)),web,src:(c?.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(w=>w&&/^https:\/\//.test(w.uri)).slice(0,5).map(w=>({titre:w.title||'',url:w.uri}))};
+}
+async function loadCompo(force){
+  const it=cur;if(!it)return;
+  if(!store.get('gkey',''))return renderSheet();
+  const c=store.get('cp_'+it.id,null);
+  if(!force&&c&&!c.err&&Date.now()-c.at<(c.compo_confirmee?6*3600e3:15*60e3)){compoCache[it.id]=c;return renderSheet()}
+  compoCache[it.id]='loading';renderSheet();
+  const prompt=`Tu es un analyste football rigoureux. Nous sommes le ${new Date().toLocaleString('fr-FR')} (heure de Paris).
+Match : ${it.home} – ${it.away} (${it.sport_title||''}), coup d'envoi le ${new Date(it.t).toLocaleString('fr-FR')}.
+1. Cherche sur le web la COMPOSITION OFFICIELLE (publiée ~1 h avant le match). Si elle n'est pas encore publiée, donne la compo PROBABLE la plus citée et mets "compo_confirmee": false. N'invente jamais un nom.
+2. Donne les 11 titulaires de chaque équipe DANS L'ORDRE : gardien, puis défenseurs de droite à gauche, puis milieux de droite à gauche, puis attaquants de droite à gauche, avec la formation correspondante (la somme de la formation + 1 gardien = 11).
+3. Les absents (blessés, suspendus), les surprises, la forme (5 derniers matchs, V/N/D du plus ancien au plus récent) et 3 points clés.
+Réponds UNIQUEMENT avec un objet JSON valide, en français :
+{"compo_confirmee":false,"domicile":{"formation":"4-3-3","titulaires":["11 noms"],"entraineur":""},"exterieur":{"formation":"","titulaires":[],"entraineur":""},"surprises":[],"absents":["Nom (équipe) : raison"],"forme":{"domicile":"VNDVV","exterieur":"DDVNV"},"points_cles":[],"avis":"2 phrases"}`;
+  try{
+    const {d,web,src}=await gemini(prompt);
+    const S=s=>({formation:String(s?.formation||'').slice(0,12),titulaires:(Array.isArray(s?.titulaires)?s.titulaires:[]).slice(0,11).map(x=>String(x).slice(0,40)),entraineur:String(s?.entraineur||'').slice(0,60)});
+    const L=(x,n)=>(Array.isArray(x)?x:[]).slice(0,n).map(v=>String(v).slice(0,160));
+    const r={home:it.home,away:it.away,compo_confirmee:d.compo_confirmee===true&&web,web,domicile:S(d.domicile),exterieur:S(d.exterieur),surprises:L(d.surprises,6),absents:L(d.absents,12),forme:{domicile:String(d.forme?.domicile||'').slice(0,5).toUpperCase(),exterieur:String(d.forme?.exterieur||'').slice(0,5).toUpperCase()},points_cles:L(d.points_cles,5),avis:String(d.avis||'').slice(0,500),sources:src,at:Date.now()};
+    compoCache[it.id]=r;store.set('cp_'+it.id,r);
+  }catch(e){compoCache[it.id]={err:e instanceof TypeError?'Impossible de joindre Gemini (connexion ?).':e.message,at:Date.now()}}
+  if(cur&&cur.id===it.id)renderSheet();
+}
+
+renderComps();loadSports();loadEvs();init();
+addEventListener('hashchange',openFromHash);
 }
 </script>
 </body>

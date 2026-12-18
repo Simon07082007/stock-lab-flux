@@ -64,6 +64,7 @@ async function makeBriefing(it, od) {
   const prompt = `Tu es un analyste football rigoureux et honnête. Nous sommes le ${new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })} (heure de Paris).
 Match : ${it.home} – ${it.away} (${it.sport_title || ''}), coup d'envoi à ${heure(it.t)}.
 1. Cherche sur le web la COMPOSITION OFFICIELLE de chaque équipe (publiée en général 1 h avant le match). Si elle n'est pas encore publiée ou introuvable, mets "compo_confirmee": false et donne la compo probable la plus citée. N'invente jamais un nom.
+Donne les 11 titulaires de chaque équipe DANS L'ORDRE : gardien, puis défenseurs de droite à gauche, puis milieux de droite à gauche, puis attaquants de droite à gauche, avec la formation correspondante (formation + 1 gardien = 11).
 2. Les absents (blessés, suspendus) et les surprises de la compo.
 3. La forme : résultats des 5 derniers matchs de chaque équipe (V, N, D), du plus ancien au plus récent.
 4. Cotes Winamax actuelles :
