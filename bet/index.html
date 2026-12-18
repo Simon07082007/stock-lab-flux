@@ -126,7 +126,7 @@ dialog .in{padding:20px}
 <div class="row"><button class="y" id="scan">Scanner les grandes compétitions</button><span id="scanEtat" class="mute"></span></div>
 <p class="note">Le classement utilise les compétitions déjà chargées (moins de 3 h). Le scan charge les compétitions favorites : 2 crédits chacune.</p>
 </div>
-<div class="box ia" style="margin-top:16px"><h3 style="margin-top:0">Propositions de l'IA</h3><p style="margin-top:0">Gemini étudie les matchs des 3 prochains jours avec les vraies cotes Winamax, et te propose les paris les plus solides et un combiné.</p><div class="row" style="margin-top:0"><button class="y" id="pIA">Demander les propositions de l'IA</button><span id="pIAEtat" class="mute"></span></div><div id="pIARes"></div></div>
+<div class="box ia" style="margin-top:16px"><h3 style="margin-top:0">Propositions de l'IA</h3><p style="margin-top:0">Gemini étudie les prochains matchs avec les vraies cotes Winamax, et te propose les paris les plus solides et un combiné.</p><div class="row" style="margin-top:0"><button class="y" id="pIA">Demander les propositions de l'IA</button><span id="pIAEtat" class="mute"></span></div><div id="pIARes"></div></div>
 <h3>Cotes Winamax au-dessus du marché</h3>
 <div id="pList"></div>
 </section>
@@ -505,10 +505,10 @@ tabs.forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t==='props')renderP
 /* ---------- propositions IA (Gemini sur les vraies cotes) ---------- */
 let propIA=null;
 $('pIA').onclick=async()=>{
-  const now=new Date(),lim=Date.now()+3*864e5,seen=new Set();
+  const now=new Date(),lim=Date.now()+15*864e5,seen=new Set();
   let evs=allCached().filter(ev=>{const d=new Date(ev.commence_time);if(d<now||d>lim||seen.has(ev.id))return false;seen.add(ev.id);return marketsOf(ev).length});
   if(!evs.length){if(!key)return openCfg();$('pIAEtat').textContent='Chargement des matchs…';await $('scan').onclick();evs=allCached().filter(ev=>{const d=new Date(ev.commence_time);return d>now&&d<lim&&marketsOf(ev).length});const u=new Set();evs=evs.filter(e=>!u.has(e.id)&&u.add(e.id))}
-  if(!evs.length){$('pIAEtat').textContent='Aucun match dans les 3 prochains jours.';return}
+  if(!evs.length){$('pIAEtat').textContent='Aucun match dans les 15 prochains jours.';return}
   evs.sort((a,b)=>a.commence_time<b.commence_time?-1:1);evs=evs.slice(0,40);
   const refs=[];
   for(const ev of evs)for(const m of marketsOf(ev))for(const o of m.outs){refs.push({ev,m,o})}
