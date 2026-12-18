@@ -181,7 +181,24 @@ addEventListener('hashchange',()=>{open=decodeURIComponent(location.hash.slice(1
 
 /* suivre des matchs */
 let comp=store.get('briefComp',COMPS[0][0]),events=[];
-function renderComps(){$('comps').innerHTML=COMPS.map(([k,n])=>`<button data-c="${k}" class="${k===comp?'on':''}">${n}</button>`).join('');loadEvs()}
+let extra=[];
+const CUP=/cup|coupe|copa|pokal|coppa|trophée|super|league cup|carabao|fa cup/i;
+async function loadSports(){
+  const key=store.get('key','');if(!key)return;
+  const c=store.get('sportsList',null);let L=c&&Date.now()-c.t<6*3600e3?c.d:null;
+  if(!L){try{const r=await fetch(`https://api.the-odds-api.com/v4/sports?apiKey=${encodeURIComponent(key)}`);if(!r.ok)return;L=await r.json();store.set('sportsList',{t:Date.now(),d:L})}catch(e){return}}
+  const known=new Set(COMPS.map(x=>x[0]));
+  extra=(L||[]).filter(s=>s.group==='Soccer'&&s.active&&!s.has_outrights&&!known.has(s.key)).sort((a,b)=>(CUP.test(b.title)-CUP.test(a.title))||(/france/i.test(b.key)-/france/i.test(a.key))||a.title.localeCompare(b.title)).map(s=>[s.key,s.title]);
+  renderComps(true);
+}
+function renderComps(noLoad){
+  const all=[...COMPS,...extra.filter(([k,n])=>CUP.test(n)||/france/i.test(k)).slice(0,12)];
+  if(comp&&!all.some(x=>x[0]===comp)&&extra.some(x=>x[0]===comp))all.push(extra.find(x=>x[0]===comp));
+  $('comps').innerHTML=all.map(([k,n])=>`<button data-c="${k}" class="${k===comp?'on':''}">${esc(n)}</button>`).join('')+(extra.length?`<select id="more" aria-label="Autres compétitions" style="flex:none;min-height:40px;border-radius:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 12px"><option value="">Autres compétitions…</option>${extra.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select>`:'');
+  if($('more'))$('more').onchange=e=>{if(!e.target.value)return;comp=e.target.value;store.set('briefComp',comp);renderComps()};
+  if(!noLoad)loadEvs();
+  if(!extra.length&&!loadSports.done){loadSports.done=true;loadSports()}
+}
 $('comps').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;comp=b.dataset.c;store.set('briefComp',comp);renderComps()};
 async function loadEvs(){
   const key=store.get('key','');
