@@ -13,7 +13,7 @@ concurrency:
 jobs:
   surveiller:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,3 +27,11 @@ jobs:
         run: |
           if [ -z "$FIREBASE_SA" ]; then echo "Ajoute le secret FIREBASE_SA (clé du compte de service Firebase)"; exit 1; fi
           node robot/robot.js
+      - name: Briefings d'avant-match
+        if: always()
+        continue-on-error: true
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node robot/briefing.js
