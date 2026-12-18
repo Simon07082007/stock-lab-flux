@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d5636">
+<title>Stock Lab Bet – Cotes</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f5f0,#07140e);--card:light-dark(#fff,#0e2219);--ink:light-dark(#0c1d15,#e8f1eb);--mute:light-dark(#566a5e,#93a99b);--line:light-dark(#d9e2db,#1f3a2c);--pitch:#0d5636;--acc:#ffd23f;--win:#14a865;--loss:#e0454a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+input,select{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border:0;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;background:var(--pitch);color:#fff}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.y{background:var(--acc);color:#111}
+button:disabled{opacity:.5;cursor:default}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{background:var(--pitch);color:#fff}
+header .wrap{padding-block:20px 16px;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(32px,6vw,46px);font-weight:800}
+header h1 span{color:var(--acc)}
+header p{margin:4px 0 0;color:#d5ebde;font-size:15px}
+header button{background:transparent;border:1.5px solid #ffffff55;color:#fff}
+
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:18px 0 8px}
+.bar>div{flex:1 1 200px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.chips button{flex:none;background:var(--card);color:var(--ink);border:1.5px solid var(--line);min-height:40px;padding:6px 14px;font-weight:600}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#etat{font-size:14px;color:var(--mute);min-height:22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+
+.day{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:22px 0 8px;text-transform:capitalize}
+.list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.mh{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.mc b.t{display:block;font-size:17px;margin:2px 0 6px}
+.mk{font-size:12px;color:var(--mute);margin:8px 0 4px;font-weight:600}
+.odds{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.odd{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px;min-height:58px;font-weight:400}
+.odd span{font-size:12px;color:var(--mute);text-align:center;line-height:1.15;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.odd b{font-size:18px}
+.odd i{font-style:normal;font-size:11px;color:var(--mute)}
+.odd.sel{background:var(--acc);border-color:var(--acc);color:#111}.odd.sel span,.odd.sel i{color:#333}
+
+#slip{position:fixed;left:0;right:0;bottom:0;background:var(--pitch);color:#fff;z-index:5;box-shadow:0 -4px 16px #0005;display:none}
+#slip .wrap{padding-block:10px}
+#slipHead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+#slipBody{display:none;max-height:60vh;overflow:auto;padding-top:10px}
+#slip.open #slipBody{display:block}
+#slip ul{list-style:none;margin:0;padding:0}
+#slip li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff22}
+#slip li button{min-height:36px;padding:4px 10px;background:transparent;border:1px solid #ffffff55}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.k div{background:#ffffff14;border-radius:10px;padding:8px 10px}
+.k span{font-size:13px;color:#cfe5d8;display:block}.k b{font:800 26px/1.1 "Barlow Condensed",sans-serif}
+#slip input{background:#ffffff14;color:#fff;border-color:#ffffff44}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+main{padding-bottom:120px}
+.note{font-size:14px;color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:0;max-width:520px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog .in{padding:20px}
+ol{padding-left:20px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div><h1>Stock Lab <span>Bet</span></h1><p>Les cotes Winamax en direct. Clique sur une cote pour faire ton combiné.</p></div>
+<button id="cfgBtn">Clé API</button>
+</div></header>
+
+<main class="wrap">
+<div class="bar">
+<div><label for="sport">Sport</label><select id="sport"></select></div>
+<div><label for="comp">Compétition</label><select id="comp"></select></div>
+<button class="y" id="go">Actualiser les cotes</button>
+</div>
+<div class="chips" id="favs"></div>
+<div id="etat"></div>
+<div id="list"></div>
+<p class="note">Cotes fournies par The Odds API (bookmaker Winamax FR), mises à jour toutes les quelques minutes : vérifie la cote sur Winamax avant de valider ton pari. Les pourcentages sous les cotes sont la chance estimée par le marché, marge de Winamax retirée.<br>Jouer comporte des risques : endettement, dépendance. Appelle le 09 74 75 13 13 (appel non surtaxé), Joueurs Info Service.</p>
+</main>
+
+<div id="slip"><div class="wrap">
+<div id="slipHead"><span id="slipTxt"></span><button class="y" id="slipToggle">Voir</button></div>
+<div id="slipBody">
+<ul id="slipList"></ul>
+<div class="k" id="slipK"></div>
+<div class="bar" style="margin:0 0 10px"><div><label for="mise">Mise (€)</label><input id="mise" type="number" min="0" step="0.5" inputmode="decimal" placeholder="ex. 5"></div></div>
+<p id="slipWarn" style="font-size:14px;margin:0 0 10px"></p>
+<div class="acts"><button class="y" id="copy">Copier pour l'analyse IA</button><a href="https://claude.ai/artifact/JHNej76xzs3BEq79GrtkAi" target="_blank" rel="noopener"><button class="ghost" style="color:#fff;border-color:#ffffff66">Ouvrir l'analyse IA</button></a><button class="ghost" id="clear" style="color:#fff;border-color:#ffffff66">Vider</button></div>
+</div>
+</div></div>
+
+<dialog id="cfg"><div class="in">
+<h2 style="font-size:28px">Ta clé API</h2>
+<p>Les cotes viennent de <b>The Odds API</b>. Il te faut une clé gratuite (500 crédits par mois, sans carte bancaire) :</p>
+<ol><li>Va sur <a href="https://the-odds-api.com/#get-access" target="_blank" rel="noopener">the-odds-api.com</a> et choisis <b>Starter (Free)</b>.</li><li>Entre ton e-mail : tu reçois ta clé par mail.</li><li>Colle-la ci-dessous.</li></ol>
+<label for="key">Clé API</label><input id="key" type="password" autocomplete="off" spellcheck="false">
+<p class="note">La clé reste uniquement sur ton téléphone ou ton ordi, elle n'est envoyée qu'à The Odds API. Chaque chargement d'une compétition coûte 2 crédits ; l'appli garde les cotes 20 min pour économiser.</p>
+<p id="credits" class="note"></p>
+<div class="acts" style="margin-top:12px"><button class="y" id="keySave">Enregistrer</button><button class="ghost" id="keyClose">Fermer</button></div>
+</div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const API='https://api.the-odds-api.com/v4';
+const CACHE_MIN=20;
+const store={get(k,d){try{const v=localStorage.getItem('slbc_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('slbc_'+k,JSON.stringify(v))}catch(e){}}};
+const GROUPES={'Soccer':'Football','Basketball':'Basketball','Tennis':'Tennis','Rugby Union':'Rugby','Rugby League':'Rugby à XIII','Ice Hockey':'Hockey sur glace','Handball':'Handball','American Football':'Football américain','Baseball':'Baseball','Mixed Martial Arts':'MMA','Boxing':'Boxe','Aussie Rules':'Football australien','Cricket':'Cricket','Golf':'Golf','Volleyball':'Volleyball','Politics':null,'Lacrosse':'Lacrosse'};
+const FAVS=[['soccer_france_ligue_one','Ligue 1'],['soccer_uefa_champs_league','Ligue des champions'],['soccer_epl','Premier League'],['soccer_spain_la_liga','Liga'],['soccer_italy_serie_a','Serie A'],['soccer_germany_bundesliga','Bundesliga'],['soccer_france_ligue_two','Ligue 2'],['basketball_nba','NBA'],['basketball_euroleague','Euroligue'],['icehockey_nhl','NHL'],['americanfootball_nfl','NFL']];
+
+let sports=[],key=store.get('key',''),slip=store.get('slip',[]),cur=store.get('comp','soccer_france_ligue_one'),events=[];
+
+/* ---------- clé ---------- */
+function openCfg(){$('key').value=key;const c=store.get('credits',null);$('credits').textContent=c!=null?`Crédits restants ce mois : ${c}`:'';$('cfg').showModal()}
+$('cfgBtn').onclick=openCfg;$('keyClose').onclick=()=>$('cfg').close();
+$('keySave').onclick=()=>{key=$('key').value.trim();store.set('key',key);$('cfg').close();init()};
+
+/* ---------- appels API ---------- */
+async function api(path,params={}){
+  const u=new URL(API+path);u.searchParams.set('apiKey',key);for(const[k,v]of Object.entries(params))u.searchParams.set(k,v);
+  const r=await fetch(u);
+  const rem=r.headers.get('x-requests-remaining');if(rem!=null)store.set('credits',rem);
+  if(r.status===401)throw new Error('Clé API refusée : vérifie-la avec le bouton « Clé API ».');
+  if(r.status===429)throw new Error('Crédits du mois épuisés (ou trop de demandes). Ils se rechargent le 1er du mois.');
+  if(!r.ok)throw new Error('Erreur '+r.status+' du service de cotes.');
+  return r.json();
+}
+function etat(t,err){$('etat').textContent=t;$('etat').style.color=err?'var(--loss)':''}
+
+async function init(){
+  renderSlip();
+  if(!key){etat('Ajoute ta clé API gratuite pour voir les cotes.');openCfg();return}
+  try{
+    const c=store.get('sports',null);
+    if(c&&Date.now()-c.t<6*3600e3)sports=c.d;else{sports=await api('/sports');store.set('sports',{t:Date.now(),d:sports})}
+  }catch(e){etat(e.message,true);return}
+  sports=sports.filter(s=>!s.has_outrights&&GROUPES[s.group]!==null);
+  const groups=[...new Set(sports.map(s=>s.group))].sort((a,b)=>(a==='Soccer'?-1:b==='Soccer'?1:0)||(GROUPES[a]||a).localeCompare(GROUPES[b]||b));
+  $('sport').innerHTML=groups.map(g=>`<option value="${esc(g)}">${esc(GROUPES[g]||g)}</option>`).join('');
+  const favs=FAVS.filter(([k])=>sports.some(s=>s.key===k));
+  $('favs').innerHTML=favs.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+  if(!sports.some(s=>s.key===cur))cur=(favs[0]||[sports[0]?.key])[0];
+  if(!cur){etat('Aucune compétition disponible pour le moment.');return}
+  selectComp(cur,false);
+}
+function fillComps(group){
+  const L=sports.filter(s=>s.group===group);
+  $('comp').innerHTML=L.map(s=>`<option value="${esc(s.key)}">${esc(s.title)}</option>`).join('');
+}
+function selectComp(k,force){
+  cur=k;store.set('comp',k);const s=sports.find(x=>x.key===k);
+  if(s){$('sport').value=s.group;fillComps(s.group);$('comp').value=k}
+  document.querySelectorAll('#favs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  loadOdds(force);
+}
+$('sport').onchange=()=>{fillComps($('sport').value);selectComp($('comp').value,false)};
+$('comp').onchange=()=>selectComp($('comp').value,false);
+$('favs').onclick=e=>{const b=e.target.closest('button');if(b)selectComp(b.dataset.k,false)};
+$('go').onclick=()=>loadOdds(true);
+
+async function loadOdds(force){
+  const c=store.get('odds_'+cur,null);
+  if(!force&&c&&Date.now()-c.t<CACHE_MIN*60e3){events=c.d;render(c.t);return}
+  etat('Chargement des cotes Winamax…');$('go').disabled=true;
+  try{
+    const d=await api(`/sports/${encodeURIComponent(cur)}/odds`,{bookmakers:'winamax_fr',markets:'h2h,totals',oddsFormat:'decimal',dateFormat:'iso'});
+    events=Array.isArray(d)?d:[];const t=Date.now();store.set('odds_'+cur,{t,d:events});render(t);
+  }catch(e){
+    if(c){events=c.d;render(c.t)}
+    etat((e instanceof TypeError?'Impossible de joindre le service de cotes (connexion ?).':e.message),true);
+  }finally{$('go').disabled=false}
+}
+
+/* ---------- affichage ---------- */
+const NUL=/^draw$/i;
+function outLabel(ev,mk,o){
+  if(mk==='totals')return (o.name==='Over'?'Plus de ':'Moins de ')+o.point;
+  if(NUL.test(o.name))return 'Nul';
+  return o.name;
+}
+function short(ev,mk,o){
+  if(mk==='totals')return (o.name==='Over'?'+ ':'– ')+o.point;
+  if(NUL.test(o.name))return 'N';
+  return o.name===ev.home_team?'1':o.name===ev.away_team?'2':o.name;
+}
+function sortOuts(ev,mk,outs){
+  if(mk==='h2h'){const ord=o=>o.name===ev.home_team?0:NUL.test(o.name)?1:2;return [...outs].sort((a,b)=>ord(a)-ord(b))}
+  return [...outs].sort((a,b)=>(a.point-b.point)||(a.name==='Over'?-1:1));
+}
+function fairProbs(outs){const s=outs.reduce((a,o)=>a+1/o.price,0);return outs.map(o=>(1/o.price)/s)}
+const legId=(ev,mk,o)=>[ev.id,mk,o.name,o.point??''].join('|');
+function marketsOf(ev){
+  const bk=(ev.bookmakers||[]).find(b=>b.key==='winamax_fr');if(!bk)return [];
+  const res=[];
+  for(const m of bk.markets||[]){
+    if(m.key==='h2h')res.push({key:'h2h',title:'Résultat',outs:sortOuts(ev,'h2h',m.outcomes)});
+    if(m.key==='totals'){const pts=[...new Set(m.outcomes.map(o=>o.point))];for(const p of pts){const outs=sortOuts(ev,'totals',m.outcomes.filter(o=>o.point===p));res.push({key:'totals',title:'Total plus / moins de '+p,outs})}}
+  }
+  return res;
+}
+function render(t){
+  const L=events.filter(ev=>marketsOf(ev).length).sort((a,b)=>a.commence_time<b.commence_time?-1:1);
+  const ago=Math.round((Date.now()-t)/60000);
+  etat(L.length?`${L.length} match${L.length>1?'s':''} chez Winamax · cotes chargées ${ago<1?'à l\'instant':'il y a '+ago+' min'}`:'Aucun match de cette compétition avec des cotes Winamax pour le moment.');
+  const byDay=[];for(const ev of L){const d=new Date(ev.commence_time),k=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});let g=byDay.find(x=>x.k===k);if(!g)byDay.push(g={k,items:[]});g.items.push(ev)}
+  $('list').innerHTML=byDay.map(g=>`<div class="day">${esc(g.k)}</div><div class="list">${g.items.map(ev=>{
+    const d=new Date(ev.commence_time),live=d<new Date();
+    return `<div class="mc"><div class="mh"><span>${live?'<b style="color:var(--loss)">En cours</b>':d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span><span>${esc(ev.sport_title||'')}</span></div><b class="t">${esc(ev.home_team)} – ${esc(ev.away_team)}</b>${marketsOf(ev).map(m=>{const fp=fairProbs(m.outs);return `<div class="mk">${esc(m.title)}</div><div class="odds">${m.outs.map((o,i)=>{const id=legId(ev,m.key,o),sel=slip.some(l=>l.id===id);return `<button class="odd${sel?' sel':''}" data-ev="${esc(ev.id)}" data-mk="${m.key}" data-n="${esc(o.name)}" data-p="${o.point??''}" data-id="${esc(id)}" title="${esc(outLabel(ev,m.key,o))}"><span>${esc(m.key==='h2h'&&!NUL.test(o.name)?o.name:short(ev,m.key,o))}</span><b>${f2(o.price)}</b><i>${Math.round(fp[i]*100)} %</i></button>`}).join('')}</div>`}).join('')}</div>`}).join('')}</div>`).join('');
+}
+$('list').onclick=e=>{
+  const b=e.target.closest('.odd');if(!b)return;
+  const id=b.dataset.id;
+  if(slip.some(l=>l.id===id)){slip=slip.filter(l=>l.id!==id)}
+  else{
+    const ev=events.find(x=>x.id===b.dataset.ev);if(!ev)return;
+    const m=marketsOf(ev).find(m=>m.key===b.dataset.mk&&m.outs.some(o=>o.name===b.dataset.n&&String(o.point??'')===b.dataset.p));if(!m)return;
+    const i=m.outs.findIndex(o=>o.name===b.dataset.n&&String(o.point??'')===b.dataset.p),o=m.outs[i],fp=fairProbs(m.outs)[i];
+    slip.push({id,ev:ev.id,match:`${ev.home_team} – ${ev.away_team}`,comp:ev.sport_title||'',date:ev.commence_time,pari:m.key==='h2h'?(NUL.test(o.name)?'Match nul':o.name+' gagne'):outLabel(ev,m.key,o)+(cur.startsWith('soccer')||cur.startsWith('icehockey')?' buts':' points'),cote:o.price,p:fp});
+  }
+  store.set('slip',slip);renderSlip();
+  document.querySelectorAll('.odd').forEach(x=>x.classList.toggle('sel',slip.some(l=>l.id===x.dataset.id)));
+};
+
+/* ---------- combiné ---------- */
+function renderSlip(){
+  const n=slip.length;$('slip').style.display=n?'block':'none';if(!n){$('slip').classList.remove('open');return}
+  const C=slip.reduce((x,l)=>x*l.cote,1),P=slip.reduce((x,l)=>x*l.p,1),mise=parseFloat(String($('mise').value).replace(',','.'));
+  $('slipTxt').textContent=`Combiné : ${n} sélection${n>1?'s':''} · cote ${f2(C)}`;
+  $('slipList').innerHTML=slip.map(l=>`<li><div><b>${esc(l.pari)}</b> <span style="color:#cfe5d8">@ ${f2(l.cote)}</span><br><span style="font-size:13px;color:#cfe5d8">${esc(l.match)} · ${Math.round(l.p*100)} %</span></div><button data-x="${esc(l.id)}">Retirer</button></li>`).join('');
+  $('slipK').innerHTML=`<div><span>Cote totale</span><b>${f2(C)}</b></div><div><span>Chance (selon le marché)</span><b>${f2(P*100)} %</b><span>≈ 1 fois sur ${Math.max(1,Math.round(1/P))}</span></div><div><span>Gain si ça passe</span><b>${mise>0?f2(mise*C)+' €':'—'}</b></div>`;
+  const evs=slip.map(l=>l.ev),dup=evs.length!==new Set(evs).size;
+  $('slipWarn').textContent=(dup?'Attention : plusieurs sélections sur le même match, Winamax peut les refuser en combiné classique. ':'')+'La chance affichée est celle du marché ; lance l\'analyse IA pour un avis détaillé.';
+}
+$('slipToggle').onclick=()=>{$('slip').classList.toggle('open');$('slipToggle').textContent=$('slip').classList.contains('open')?'Fermer':'Voir'};
+$('slipList').onclick=e=>{const x=e.target.dataset.x;if(!x)return;slip=slip.filter(l=>l.id!==x);store.set('slip',slip);renderSlip();document.querySelectorAll('.odd').forEach(b=>b.classList.toggle('sel',slip.some(l=>l.id===b.dataset.id)))};
+$('mise').oninput=renderSlip;
+$('clear').onclick=()=>{slip=[];store.set('slip',slip);renderSlip();document.querySelectorAll('.odd.sel').forEach(b=>b.classList.remove('sel'))};
+$('copy').onclick=async()=>{
+  const C=slip.reduce((x,l)=>x*l.cote,1);
+  const txt='Combiné Winamax ('+slip.length+' sélections, cote '+f2(C)+') :\n'+slip.map((l,i)=>`${i+1}. ${l.match} (${l.comp}, ${new Date(l.date).toLocaleDateString('fr-FR')}) : ${l.pari} @ ${l.cote}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copié ✓'}catch(e){prompt('Copie ce texte :',txt)}
+  setTimeout(()=>$('copy').textContent='Copier pour l\'analyse IA',2000);
+};
+
+init();
+}
+</script>
+</body>
+</html>
