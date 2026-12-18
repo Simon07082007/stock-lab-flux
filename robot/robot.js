@@ -121,6 +121,12 @@ async function runUser(doc) {
     else extra.push(s);
   }
   if (extra.length) await notify(`${extra.length} autre${extra.length > 1 ? 's' : ''} ${extra.length > 1 ? 'signaux' : 'signal'}`, extra.join(', ') + ' · détails dans le journal', 'sig-extra');
+  // Mesure aussi le résultat 4 h et 24 h après chaque signal (30 vérifications au plus par passage)
+  let late = 0;
+  for (const g of st.sig) for (const [h, k] of [[4, 'r4'], [24, 'r24']]) {
+    if (late >= 30 || g[k] != null || !g.px || Date.now() - g.t < h * 36e5) continue; late++;
+    try { const k2 = await bn(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t + h * 36e5}&limit=1`); if (k2.length) g[k] = (+k2[0][4] / g.px - 1) * 100; else if (Date.now() - g.t > (h + 2) * 36e5) g[k] = 'x'; } catch (e) {}
+  }
   for (const g of st.sig) {
     if (g.done || Date.now() - g.t < 36e5) continue;
     try { const k = await bn(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t + 36e5}&limit=1`); if (k.length) { const p = +k[0][4]; Object.assign(g, { done: 1, after: p, r: (p / g.px - 1) * 100 }); g.ok = g.side === 'buy' ? g.r > 0 : g.r < 0; } } catch (e) {}

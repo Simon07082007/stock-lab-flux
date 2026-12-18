@@ -307,7 +307,7 @@ canvas{display:block;width:100%;height:110px}
 
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.sigFilt{display:flex;gap:8px;margin:4px 0 12px}.sigFilt .chip{background:var(--pn2);color:var(--mut);border:1px solid transparent;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px}.sigFilt .chip[aria-pressed=true]{color:var(--y);border-color:var(--y)}
+.sigFilt{display:flex;gap:8px;margin:4px 0 12px}.lvl{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.lvl td,.lvl th{padding:6px 8px;text-align:left;border-top:1px solid #2b3139}.sigFilt .chip{background:var(--pn2);color:var(--mut);border:1px solid transparent;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px}.sigFilt .chip[aria-pressed=true]{color:var(--y);border-color:var(--y)}
 .pnlBox{background:var(--pn2);border-radius:8px;padding:12px;margin:12px 0}.pnlHead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:8px}.pnlHead input{background:var(--bg,#0b0e11);color:inherit;border:1px solid #333;border-radius:6px;padding:4px 6px;min-height:0}.pnlG{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.pnlG div{background:rgba(255,255,255,.03);border-radius:6px;padding:8px}.pnlG span{color:var(--mut);font-size:12px;display:block}.pnlG b{font-size:18px}.pnlCurve svg{width:100%;height:60px;display:block;margin-top:8px}
 .st{background:var(--pn2);border-radius:8px;padding:10px}.st span{color:var(--mut);font-size:12px}.st b{display:block;font-size:20px}
 .scroll{overflow-x:auto}
@@ -340,9 +340,9 @@ td.w{white-space:normal;min-width:260px}
 </section>
 
 <section class="card" id="jrCard" data-tab="l">
-  <h2>Journal des signaux <small class="adv desc">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · sur les 100 cryptos du scanner (confirmé sur 2 passages) et la crypto ouverte · résultat mesuré 1 h après</small></h2>
-  <div class="sigFilt"><button type="button" id="sigF1" class="chip">Crypto ouverte : <b id="sigCoin">—</b></button><button type="button" id="sigF0" class="chip">Toutes les cryptos</button></div><div class="stats" id="sigStats"></div>
-  <div id="sigPnl" class="pnlBox"><div class="pnlHead"><b>Test de rentabilité</b><span class="mut">Mise fictive par signal <input id="pnlStake" type="number" min="1" step="10" value="100" style="width:80px"> $ · frais <input id="pnlFee" type="number" min="0" step="0.05" value="0.1" style="width:64px"> % par achat ou vente</span></div><div id="pnlBody"></div></div><div id="sigBy"></div><div class="scroll"><table><thead><tr><th>Date</th><th>Crypto</th><th>Signal</th><th>Score</th><th>Prix</th><th>Après 1 h</th><th>Raisons</th></tr></thead><tbody id="sigT"></tbody></table></div>
+  <h2>Journal des signaux <small class="adv desc">score ≥ <span id="thUp">70</span> : acheteur · score ≤ <span id="thDn">30</span> : vendeur · sur les 100 cryptos du scanner (confirmé sur 2 passages) et la crypto ouverte · résultat mesuré 1 h, 4 h et 24 h après</small></h2>
+  <div class="sigFilt"><button type="button" id="sigF1" class="chip">Crypto ouverte : <b id="sigCoin">—</b></button><button type="button" id="sigF0" class="chip">Toutes les cryptos</button></div><div class="sigFilt" style="flex-wrap:wrap"><span class="mut" style="align-self:center;font-size:13px">Mesuré après :</span><button type="button" class="chip" data-hz="1">1 h</button><button type="button" class="chip" data-hz="4">4 h</button><button type="button" class="chip" data-hz="24">24 h</button><span class="mut" style="align-self:center;font-size:13px;margin-left:8px">Cryptos :</span><button type="button" class="chip" data-big="0">Toutes</button><button type="button" class="chip" data-big="1">Grosses seulement</button></div><div class="stats" id="sigStats"></div>
+  <div id="sigPnl" class="pnlBox"><div class="pnlHead"><b>Test de rentabilité</b><span class="mut">Mise fictive par signal <input id="pnlStake" type="number" min="1" step="10" value="100" style="width:80px"> $ · frais <input id="pnlFee" type="number" min="0" step="0.05" value="0.1" style="width:64px"> % par achat ou vente</span></div><div id="pnlBody"></div></div><div id="sigBy"></div><div class="scroll"><table><thead><tr><th>Date</th><th>Crypto</th><th>Signal</th><th>Score</th><th>Prix</th><th>Résultat 1 h · 4 h · 24 h</th><th>Raisons</th></tr></thead><tbody id="sigT"></tbody></table></div>
 </section>
 
 <style>
@@ -605,7 +605,12 @@ const CMP=[['flow','Flux d\'ordres',.25],['whale','Baleines',.2],['trend','Tenda
 const TXT={flow:['les acheteurs pressés dominent','les vendeurs pressés dominent'],whale:['les baleines achètent','les baleines vendent'],trend:['la tendance est haussière sur plusieurs unités de temps','la tendance est baissière sur plusieurs unités de temps'],book:['plus d\'ordres d\'achat en attente que de vente','plus d\'ordres de vente en attente que d\'achat'],sent:['les actualités et le sentiment sont favorables','les actualités et le sentiment sont défavorables'],lev:['les gros traders à levier sont plutôt équilibrés ou trop de vendeurs risquent d\'être forcés de racheter','trop de gros traders parient dans le même sens ou le financement est en surchauffe : risque de liquidations']};
 let score=50,scoreS=null,reasons=[],reasonsS=[],sigHold=null;
 const NEUTRE=0.2; // en dessous de ±0,2 % après 1 h, le mouvement est du bruit (et ne couvre pas les frais)
-const sigRes=g=>!g.done?null:Math.abs(g.r)<NEUTRE?'neutre':(g.side==='buy'?g.r>0:g.r<0)?'juste':'faux';
+const BIG=new Set(['BTC','ETH','SOL','BNB','XRP','ADA','DOGE','TRX','AVAX','LINK','DOT','LTC','BCH','TON','SUI','XLM']);
+function sigOpt(){let o={hz:1,big:false};try{Object.assign(o,JSON.parse(localStorage.getItem('slf-sigopt')||'{}'))}catch(e){}return o}
+function sigOptSet(k,v){const o=sigOpt();o[k]=v;try{localStorage.setItem('slf-sigopt',JSON.stringify(o))}catch(e){}renderSig()}
+// variation (%) mesurée h heures après le signal, ou null si pas encore mesurée
+function rOf(g,h){h=h||sigOpt().hz;const v=h===24?g.r24:h===4?g.r4:(g.done?g.r:null);return v==null||!isFinite(v)?null:v}
+const sigRes=(g,h)=>{const r=rOf(g,h);return r==null?null:Math.abs(r)<NEUTRE?'neutre':(g.side==='buy'?r>0:r<0)?'juste':'faux'};
 const SIGMIN=30;
 function scoreCalc(){
   if(!trendReady||!price){$('score').textContent='—';$('verdict').textContent='Analyse de '+C.coin+'…';$('verdict').className='mut';$('garc').setAttribute('stroke-dasharray','0 100');return}
@@ -624,7 +629,14 @@ function scoreCalc(){
 /* signaux */
 let warm=Date.now()+9e4;
 const sigBusy=new Set();
-function verifySig(){const now=Date.now();
+let sigLate=0;
+function verifyLate(){const now=Date.now();if(demo)return;
+  for(const g of C.sig){if(sigLate>=6)break;
+    for(const[h,k]of[[4,'r4'],[24,'r24']]){if(sigLate>=6)break;const id=(g.id||g.s+'-'+g.t)+'-'+k;
+      if(g[k]!=null||sigBusy.has(id)||now-g.t<h*36e5||!g.px)continue;sigBusy.add(id);sigLate++;
+      rest(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t+h*36e5}&limit=1`).then(x=>{if(!x.length){if(now-g.t>(h+2)*36e5)g[k]='x';return}g[k]=(+x[0][4]/g.px-1)*100;save();pushLater();renderSig()}).catch(()=>{}).finally(()=>{sigBusy.delete(id);sigLate--})}}
+}
+function verifySig(){const now=Date.now();verifyLate();
   if(!demo)for(const g of C.sig){if(g.chk)delete g.chk;const id=g.id||g.s+'-'+g.t;if(g.done||sigBusy.has(id)||now-g.t<36e5)continue;sigBusy.add(id);
     rest(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t+36e5}&limit=1`).then(k=>{if(!k.length)return;const p=+k[0][4];g.done=1;g.after=p;g.r=(p/g.px-1)*100;g.ok=g.side==='buy'?g.r>0:g.r<0;save();pushLater();renderSig()}).catch(()=>{}).finally(()=>sigBusy.delete(id))}
 }
@@ -640,17 +652,21 @@ function sigCheck(){verifySig();
   renderSig();
 }
 function sigOnly(){try{return localStorage.getItem('slf-sigall')!=='1'}catch(e){return true}}
-function sigList(){return sigOnly()?C.sig.filter(g=>g.s===C.coin):C.sig}
+function sigList(){const L=sigOnly()?C.sig.filter(g=>g.s===C.coin):C.sig;return sigOpt().big?L.filter(g=>BIG.has(g.s)):L}
 function sigSetOnly(v){try{localStorage.setItem('slf-sigall',v?'0':'1')}catch(e){}renderSig()}
 function pnlOpts(){let o={stake:100,fee:.1};try{Object.assign(o,JSON.parse(localStorage.getItem('slf-pnl')||'{}'))}catch(e){}return o}
 function pnlSave(){try{localStorage.setItem('slf-pnl',JSON.stringify({stake:Math.max(1,+$('pnlStake').value||100),fee:Math.max(0,+$('pnlFee').value||0)}))}catch(e){}renderSig()}
 // Ce qu'aurait donné chaque signal : on prend la position au prix du signal et on la ferme 1 h après, frais à l'achat et à la vente.
-function sigTrade(g,o){const r=g.side==='buy'?g.r:-g.r;return o.stake*(r/100)-o.stake*o.fee/100*2}
+function sigTrade(g,o,inv){const x=rOf(g),r=(g.side==='buy')!==!!inv?x:-x;return o.stake*(r/100)-o.stake*o.fee/100*2}
 function renderPnl(){const o=pnlOpts();if(document.activeElement!==$('pnlStake'))$('pnlStake').value=o.stake;if(document.activeElement!==$('pnlFee'))$('pnlFee').value=o.fee;
-  const d=sigList().filter(g=>g.done&&isFinite(g.r)).slice().sort((a,b)=>a.t-b.t);
-  if(!d.length){$('pnlBody').innerHTML='<p class="mut">Le calcul démarre dès qu\'un signal a été vérifié 1 h après.</p>';return}
+  const hz=sigOpt().hz,d=sigList().filter(g=>rOf(g)!=null).slice().sort((a,b)=>a.t-b.t);
+  if(!d.length){$('pnlBody').innerHTML=`<p class="mut">Le calcul démarre dès qu'un signal a été vérifié ${hz} h après.</p>`;return}
   const sum=L=>{const v=L.map(g=>sigTrade(g,o)),t=v.reduce((a,b)=>a+b,0),w=v.filter(x=>x>0).length;return{n:v.length,t,avg:v.length?t/v.length:0,w}};
   const all=sum(d),buy=sum(d.filter(g=>g.side==='buy'));
+  const inv=(()=>{const v=d.map(g=>sigTrade(g,o,true)),t=v.reduce((a,b)=>a+b,0);return{t,w:v.filter(x=>x>0).length}})();
+  // par niveau de score : force = score pour un acheteur, 100 - score pour un vendeur
+  const LV=[['70 à 74',0,75],['75 à 79',75,80],['80 à 84',80,85],['85 et plus',85,999]];
+  const lv=LV.map(([l,a,b])=>{const L=d.filter(g=>{const f=g.side==='buy'?g.score:100-g.score;return f>=a&&f<b&&(a>0||f<75)});const R=L.map(g=>sigRes(g)),ok=R.filter(x=>x==='juste').length,ko=R.filter(x=>x==='faux').length;return{l,n:L.length,ok,ko,...sum(L)}}).filter(x=>x.n);
   const by={};for(const g of d){const k=g.s;(by[k]=by[k]||[]).push(g)}
   const cs=Object.entries(by).map(([k,L])=>({k,...sum(L)})).sort((a,b)=>b.t-a.t);
   const col=x=>x>0?'up':x<0?'dn':'';const $$=x=>`<b class="${col(x)}">${x>0?'+':''}${x.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} $</b>`;
@@ -660,18 +676,20 @@ function renderPnl(){const o=pnlOpts();if(document.activeElement!==$('pnlStake')
     <div><span>Tous les signaux (${all.n})</span>${$$(all.t)}<span>${all.w}/${all.n} gagnants après frais</span></div>
     <div><span>Gain moyen par signal</span>${$$(all.avg)}<span>frais compris</span></div>
     <div><span>Acheteurs seulement (${buy.n})</span>${buy.n?$$(buy.t):'<b>—</b>'}<span>faisable sans vente à découvert</span></div>
+    <div><span>Signal inversé (test)</span>${$$(inv.t)}<span>si on faisait l'inverse de chaque signal</span></div>
     <div><span>Meilleure / pire crypto</span><b style="font-size:14px">${cs[0].k} ${$$(cs[0].t)}</b><br><b style="font-size:14px">${cs[cs.length-1].k} ${$$(cs[cs.length-1].t)}</b></div>
-  </div>${curve}<p class="mut" style="font-size:12px;margin-top:8px">Simulation : chaque signal est pris avec ${o.stake} $ au prix du signal et fermé 1 h après. Un signal vendeur compte comme une vente à découvert (gain si le prix baisse), ce qui n'est pas possible sur toutes les plateformes. Aucun argent réel n'est utilisé.${all.n<100?` Il faut au moins 100 signaux vérifiés pour juger (${all.n}/100).`:''}</p>`}
+  </div>${curve}${lv.length?`<table class="lvl"><thead><tr><th>Force du signal</th><th>Signaux</th><th>Justes</th><th>Gain total</th><th>Par signal</th></tr></thead><tbody>${lv.map(x=>`<tr><td>Score ${x.l}</td><td>${x.n}</td><td>${x.ok+x.ko?Math.round(x.ok/(x.ok+x.ko)*100)+' %':'—'}</td><td>${$$(x.t)}</td><td>${$$(x.avg)}</td></tr>`).join('')}</tbody></table><p class="mut" style="font-size:12px;margin-top:4px">Force : le score pour un signal acheteur, 100 moins le score pour un vendeur (un vendeur à 20 a une force de 80). Si les signaux forts gagnent et les faibles perdent, il suffit de monter le seuil.</p>`:''}<p class="mut" style="font-size:12px;margin-top:8px">Simulation : chaque signal est pris avec ${o.stake} $ au prix du signal et fermé ${hz} h après. Un signal vendeur compte comme une vente à découvert (gain si le prix baisse), ce qui n'est pas possible sur toutes les plateformes. Le « signal inversé » est un test : un bon résultat sur peu de signaux peut être un hasard. Aucun argent réel n'est utilisé.${all.n<100?` Il faut au moins 100 signaux vérifiés pour juger (${all.n}/100).`:''}</p>`}
 function renderSig(){const only=sigOnly(),SL=sigList();$('sigCoin').textContent=C.coin;$('sigF1').setAttribute('aria-pressed',only);$('sigF0').setAttribute('aria-pressed',!only);renderPnl();
-  const d=SL.filter(g=>g.done),R=d.map(sigRes),ok=R.filter(x=>x==='juste').length,ko=R.filter(x=>x==='faux').length,nt=R.filter(x=>x==='neutre').length,dec=ok+ko;
-  $('sigStats').innerHTML=[['Signaux',SL.length],['Vérifiés après 1 h',d.length],['Justes',dec?Math.round(ok/dec*100)+' %':'—',`${ok} juste${ok>1?'s':''} · ${ko} faux · ${nt} neutre${nt>1?'s':''}`]].map(([l,v,x])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b>${x?`<span>${esc(x)}</span>`:''}</div>`).join('');
+  const hz=sigOpt().hz,big=sigOpt().big;for(const b of document.querySelectorAll('[data-hz]'))b.setAttribute('aria-pressed',+b.dataset.hz===hz);for(const b of document.querySelectorAll('[data-big]'))b.setAttribute('aria-pressed',(b.dataset.big==='1')===big);
+  const d=SL.filter(g=>rOf(g)!=null),R=d.map(g=>sigRes(g)),ok=R.filter(x=>x==='juste').length,ko=R.filter(x=>x==='faux').length,nt=R.filter(x=>x==='neutre').length,dec=ok+ko;
+  $('sigStats').innerHTML=[['Signaux',SL.length],[`Vérifiés après ${hz} h`,d.length],['Justes',dec?Math.round(ok/dec*100)+' %':'—',`${ok} juste${ok>1?'s':''} · ${ko} faux · ${nt} neutre${nt>1?'s':''}`]].map(([l,v,x])=>`<div class="st"><span>${l}</span><b>${esc(v)}</b>${x?`<span>${esc(x)}</span>`:''}</div>`).join('');
   const by={};for(const g of d){const r=sigRes(g);if(r==='neutre')continue;const k=g.s+'|'+g.side;(by[k]=by[k]||{s:g.s,side:g.side,ok:0,n:0}).n++;if(r==='juste')by[k].ok++}
   const bl=Object.values(by).sort((a,b)=>b.n-a.n);
-  $('sigBy').innerHTML=(dec<SIGMIN?`<p class="mut">⚠️ Seulement ${dec} ${dec>1?'signaux':'signal'} tranché${dec>1?'s':''} sur ${SIGMIN} minimum : le pourcentage ne veut encore rien dire. Un mouvement de moins de ±${NEUTRE.toLocaleString('fr-FR')} % après 1 h compte comme neutre (bruit + frais).</p>`:'')+
+  $('sigBy').innerHTML=(dec<SIGMIN?`<p class="mut">⚠️ Seulement ${dec} ${dec>1?'signaux':'signal'} tranché${dec>1?'s':''} sur ${SIGMIN} minimum : le pourcentage ne veut encore rien dire. Un mouvement de moins de ±${NEUTRE.toLocaleString('fr-FR')} % après ${hz} h compte comme neutre (bruit + frais).</p>`:'')+
     (bl.length?`<p class="mut">Par crypto : ${bl.map(o=>`<b>${o.s}</b> ${o.side==='buy'?'acheteur':'vendeur'} ${o.ok}/${o.n}`).join(' · ')}</p>`:'');
   const lab={juste:['up','juste'],faux:['dn','faux'],neutre:['mut','neutre']};
   $('sigT').innerHTML=SL.length?SL.slice(0,100).map(g=>{const r=sigRes(g),c=r?lab[r]:['mut',''];
-    return `<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'||g.src==='scanner'?` <span class="mut">· ${g.src}</span>`:''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${c[0]}">${g.done?`${pc(g.r)} · ${c[1]}`:'en attente'}</td><td class="w">${esc((g.why||[]).join(' ; '))}${g.con&&g.con.length?` <span class="mut">· mais ${esc(g.con.join(' ; '))}</span>`:''}</td></tr>`}).join(''):`<tr><td colspan="7" class="mut">${only&&C.sig.length?`Pas encore de signal sur ${esc(C.coin)}. Clique sur « Toutes les cryptos » pour voir les ${C.sig.length} autres.`:'Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.'}</td></tr>`;
+    return `<tr><td>${new Date(g.t).toLocaleString('fr-FR')}</td><td><b>${g.s}</b></td><td class="${g.side==='buy'?'up':'dn'}">${g.side==='buy'?'Acheteur':'Vendeur'}${g.src==='robot'||g.src==='scanner'?` <span class="mut">· ${g.src}</span>`:''}</td><td>${g.score}</td><td>${fp(g.px)}</td><td class="${c[0]}">${[1,4,24].map(h=>{const v=rOf(g,h);return v==null?'…':pc(v)}).join(' · ')}${r?` · ${c[1]}`:''}</td><td class="w">${esc((g.why||[]).join(' ; '))}${g.con&&g.con.length?` <span class="mut">· mais ${esc(g.con.join(' ; '))}</span>`:''}</td></tr>`}).join(''):`<tr><td colspan="7" class="mut">${only&&C.sig.length?`Pas encore de signal sur ${esc(C.coin)}. Clique sur « Toutes les cryptos » pour voir les ${C.sig.length} autres.`:'Pas encore de signal. L\'IA attend 1 minute et demie de données avant de juger, puis te prévient quand le score dépasse les seuils.'}</td></tr>`;
 }
 
 
@@ -923,7 +941,7 @@ function renderScan(){const rows=COINS.filter(c=>SC[c.s]&&!SC[c.s].extra&&COINS.
   $('scan').innerHTML=`<div class="scr h"><span>#</span><span>Crypto</span><span>Prix</span><span>24 h</span><span>Score du flux</span><span>Avis</span><span>24 h (1 h)</span></div>`+shown.map((r)=>{const i=rows.indexOf(r);const v=r.score>=C.up?['Pression acheteuse forte','up']:r.score>=58?['Plutôt acheteur','up']:r.score<=C.dn?['Pression vendeuse forte','dn']:r.score<=42?['Plutôt vendeur','dn']:['Neutre','mut'];
     return`<button class="scr" data-s="${r.s}" aria-current="${r.s===C.coin}"><span class="mut">${i+1}</span><b>${r.s}</b><span>${fp(r.p)} $</span><span class="${r.ch>=0?'up':'dn'}">${pc(r.ch)}</span><span style="display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:center"><b>${r.score}</b><span class="sbar"><i style="width:${r.score}%;background:${r.score>=58?'var(--up)':r.score<=42?'var(--dn)':'var(--y)'}"></i></span></span><span class="${v[1]}">${demo?'Simulé':v[0]}</span><span>${spark(r.sp)}</span></button>`}).join('')+(rows.length>10?`<button class="scr h" id="scanMore" style="cursor:pointer;color:var(--y);justify-content:center;display:flex">${scanAllRows?'Afficher seulement le top 5 et le bas 5':`Afficher les ${rows.length} cryptos`}</button>`:'');
   $('scanInfo').textContent=`${rows.length}/${COINS.length} cryptos analysées · mis à jour à ${new Date().toLocaleTimeString('fr-FR')} · version allégée du score (flux, tendance, carnet) · clique sur une ligne pour l'analyser`;}
-$('sigF1').onclick=()=>sigSetOnly(true);$('sigF0').onclick=()=>sigSetOnly(false);$('pnlStake').oninput=pnlSave;$('pnlFee').oninput=pnlSave;
+for(const b of document.querySelectorAll('[data-hz]'))b.onclick=()=>sigOptSet('hz',+b.dataset.hz);for(const b of document.querySelectorAll('[data-big]'))b.onclick=()=>sigOptSet('big',b.dataset.big==='1');$('sigF1').onclick=()=>sigSetOnly(true);$('sigF0').onclick=()=>sigSetOnly(false);$('pnlStake').oninput=pnlSave;$('pnlFee').oninput=pnlSave;
 $('scan').onclick=e=>{if(e.target.closest('#scanMore')){scanAllRows=!scanAllRows;renderScan();return}const b=e.target.closest('[data-s]');if(!b)return;C.coin=b.dataset.s;$('coin').value=C.coin;save();resetCoin();renderScan();window.scrollTo({top:0,behavior:'smooth'})};
 
 /* ===== trading fictif (compte partagé avec Stock Lab Trader) ===== */
@@ -959,7 +977,7 @@ $('tPos').onclick=e=>{const s=e.target.dataset.close;if(!s)return;const r=tSell(
 /* ===== rapport du jour ===== */
 let wCount=0,wNet=0;
 function reportData(){const d0=new Date();d0.setHours(0,0,0,0);const t0=d0.getTime();
-  const sg=C.sig.filter(g=>g.t>=t0),dn=sg.filter(g=>g.done),ok=dn.filter(g=>sigRes(g)==='juste').length,dc=dn.filter(g=>sigRes(g)!=='neutre').length;
+  const sg=C.sig.filter(g=>g.t>=t0),dn=sg.filter(g=>g.done),ok=dn.filter(g=>sigRes(g,1)==='juste').length,dc=dn.filter(g=>sigRes(g,1)!=='neutre').length;
   const rows=COINS.filter(c=>SC[c.s]&&!SC[c.s].extra).map(c=>({s:c.s,...SC[c.s]}));
   const S=loadS(),jr=S.jr.filter(j=>j.t>=t0),real=jr.reduce((a,j)=>a+(j.pnl||0),0);
   const ns=news.length?news.reduce((a,n)=>a+n.s,0)/news.length:null;
@@ -993,7 +1011,7 @@ function snapData(){return clean({draw:C.draw,sig:C.sig.slice(0,300),ra:C.ra,set
 async function pushNow(){if(!uref)return;try{lastPush=Date.now();
   await uref.set({data:snapData(),lines:C.ra.lines?collectLines():[],watch:WATCH,updated:lastPush,app:location.href.split('#')[0],email:fbUser.email||''},{merge:true})}catch(e){raMsg='Synchronisation impossible : '+e.message;renderRA()}}
 function mergeSig(list,src){let ch=false;for(const g of list||[]){const id=g.id||`${g.s}-${g.t}`;const l=C.sig.find(x=>(x.id||`${x.s}-${x.t}`)===id);
-  if(!l){const n=Object.assign({},g,{id,src:g.src||src});delete n.chk;C.sig.push(n);ch=true}else if(g.done&&!l.done){Object.assign(l,{done:1,after:g.after,r:g.r,ok:g.ok});ch=true}}
+  if(!l){const n=Object.assign({},g,{id,src:g.src||src});delete n.chk;C.sig.push(n);ch=true}else{if(g.done&&!l.done){Object.assign(l,{done:1,after:g.after,r:g.r,ok:g.ok});ch=true}for(const k of['r4','r24'])if(g[k]!=null&&l[k]==null){l[k]=g[k];ch=true}}}
   if(ch){C.sig.sort((a,b)=>b.t-a.t);C.sig=C.sig.slice(0,300)}return ch}
 function mergeRemote(r){if(!r)return false;const M=C.mod,R=r.mod||{};let ch=false;
   if((R.draw||0)>(M.draw||0)){C.draw=r.draw||{};M.draw=R.draw;ch=true}
