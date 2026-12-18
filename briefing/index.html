@@ -191,10 +191,10 @@ async function loadEvs(){
   $('evs').innerHTML='<p class="empty">Chargement…</p>';
   try{
     const r=await fetch(`https://api.the-odds-api.com/v4/sports/${comp}/events?apiKey=${encodeURIComponent(key)}&dateFormat=iso`);
-    if(r.status===401)throw new Error('clé The Odds API refusée');
+    if(r.status===401)throw new Error('clé The Odds API refusée');if(r.status===429)throw new Error('crédits The Odds API épuisés pour ce mois');
     if(!r.ok)throw new Error('erreur '+r.status);
     events=(await r.json())||[];store.set('ev_'+comp,{t:Date.now(),d:events});renderEvs();
-  }catch(e){$('evs').innerHTML=`<p class="empty">Impossible de charger les matchs : ${esc(e instanceof TypeError?'connexion ?':e.message)}</p>`}
+  }catch(e){$('evs').innerHTML=`<p class="empty">Impossible de charger les matchs : ${esc(e instanceof TypeError?'le service de cotes ne répond pas. Souvent : crédits The Odds API épuisés pour ce mois, ou connexion coupée.':e.message)}</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button id="retry">Réessayer</button><button class="g" id="chg">Changer de clé</button></div>`;$('retry').onclick=loadEvs;$('chg').onclick=()=>{store.set('key','');loadEvs()}}
 }
 function renderEvs(){
   if(!$('comps').children.length)return;
