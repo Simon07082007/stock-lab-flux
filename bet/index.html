@@ -92,7 +92,7 @@ dialog .in{padding:20px}
 <p>Les vraies cotes Winamax en direct. Clique sur une cote pour faire ton combiné, puis demande l'avis de l'IA.</p>
 <nav id="tabs">
 <button data-t="matchs" aria-selected="true">Matchs</button>
-<button data-t="props" aria-selected="false">Propositions IA</button>
+<button data-t="props" aria-selected="false">Meilleurs paris</button>
 <button data-t="analyse" aria-selected="false">Analyse d'un match</button>
 <button data-t="combi" aria-selected="false">Combiné <span id="nbCombi"></span></button>
 <button data-t="suivi" aria-selected="false">Mes paris</button>
@@ -113,28 +113,30 @@ dialog .in{padding:20px}
 </div>
 <div class="chips" id="favs"></div>
 <div class="row"><button class="y" id="go">Actualiser les cotes</button><span id="etat" class="mute"></span></div>
-<p class="note">Cotes Winamax fournies par The Odds API, mises à jour toutes les quelques minutes. Sous chaque cote : la chance estimée par le marché, marge de Winamax retirée. Vérifie la cote sur Winamax avant de parier.</p>
+<p class="note">Cotes Winamax fournies par The Odds API, mises à jour toutes les quelques minutes. Sous chaque cote : la chance estimée par l'ensemble des sites français (marges retirées), et en vert la valeur quand la cote Winamax dépasse cette chance. Score : 50 = Winamax paie comme les autres sites ; plus c'est haut, plus Winamax paie au-dessus d'eux. Vérifie la cote sur Winamax avant de parier.</p>
 </div>
 <div id="mList"></div>
 </section>
 
 <section class="panel" id="p-props">
-<div class="box ia">
-<h2>Propositions IA</h2>
-<p>L'IA cherche les matchs du jour, les analyse et te propose les paris les plus solides et un combiné, avec leur pourcentage de chance.</p>
-<p class="mute">Cette partie tourne sur Claude : elle s'ouvre dans l'appli Stock Lab Bet sur Claude.</p>
-<a href="https://claude.ai/artifact/JHNej76xzs3BEq79GrtkAi#props" target="_blank" rel="noopener"><button class="y">Ouvrir les propositions IA</button></a>
+<div class="box">
+<h2>Meilleurs paris</h2>
+<p style="margin-top:0">Les paris où la cote Winamax est <b>au-dessus du reste du marché</b> (Betclic, Unibet, PMU, NetBet), classés par Score. C'est là que se trouve la valeur.</p>
+<div class="row"><button class="y" id="scan">Scanner les grandes compétitions</button><span id="scanEtat" class="mute"></span></div>
+<p class="note">Le classement utilise les compétitions déjà chargées (moins de 3 h). Le scan charge les compétitions favorites : 2 crédits chacune.</p>
 </div>
+<div id="pList"></div>
 </section>
 
 <section class="panel" id="p-analyse">
 <div class="box ia">
 <h2>Analyse d'un match</h2>
-<p>L'IA donne la probabilité de chaque pari d'un match (résultat, buts, handicap, score exact, buteur…) et te dit lesquels ont de la valeur.</p>
+<p style="margin-top:0">Gemini cherche les infos du match (forme, blessés, confrontations) et donne la probabilité de chaque pari. Astuce : le bouton « Analyse IA » sur chaque match remplit tout seul.</p>
 <div class="grid"><div><label for="aMatchTxt">Match</label><input id="aMatchTxt" placeholder="ex. Brest – Marseille, Ligue 1"></div></div>
-<div class="row"><button class="y" id="aGo">Copier et ouvrir l'analyse IA</button></div>
-<p class="note">Le match est copié : colle-le dans l'onglet « Analyse d'un match » de l'appli sur Claude. Astuce : le bouton « Analyse IA » sur chaque match fait pareil.</p>
+<div class="row"><button class="y" id="aGo">Analyser avec l'IA</button><span id="aEtat" class="mute"></span></div>
 </div>
+<div id="aRes"></div>
+<p class="note">Autre option : <a href="https://claude.ai/artifact/JHNej76xzs3BEq79GrtkAi#analyse" target="_blank" rel="noopener">l'analyse sur Claude</a> (copie le match avant).</p>
 </section>
 
 <section class="panel" id="p-combi">
@@ -149,8 +151,9 @@ dialog .in{padding:20px}
 <div class="row"><button id="cbAdd">Ajouter</button><button class="ghost" id="cbVide">Vider</button></div>
 <div class="kpis" id="cbRes" style="margin-top:18px"></div>
 <p class="note">Chaque sélection ajoute la marge du bookmaker : plus le combiné est long, plus il est difficile qu'il ait de la valeur.</p>
-<div class="row"><button class="y" id="cbIA">Analyser ce combiné avec l'IA</button></div>
-<p class="note">Le combiné est copié : dans l'appli sur Claude, onglet Combiné, colle-le dans la case puis appuie sur « Coller et analyser ».</p>
+<div class="row"><button class="y" id="cbIA">Analyser ce combiné avec l'IA</button><span id="cbEtat" class="mute"></span></div>
+<div id="cbIARes"></div>
+<p class="note">Autre option : <a href="#" id="cbClaude">copier et analyser sur Claude</a>.</p>
 <div class="row"><div style="flex:1 1 140px"><label for="cbMise">Mise (€)</label><input id="cbMise" type="number" min="0" step="0.5" inputmode="decimal"></div><button id="cbSuivre" style="align-self:end">Placer dans mon suivi</button></div>
 </div>
 </section>
@@ -206,6 +209,11 @@ dialog .in{padding:20px}
 <label for="key">Clé API</label><input id="key" type="password" autocomplete="off" spellcheck="false">
 <p class="note">La clé reste uniquement sur cet appareil, elle n'est envoyée qu'à The Odds API. Chaque chargement d'une compétition coûte 2 crédits ; l'appli garde les cotes 20 min pour économiser.</p>
 <p id="credits" class="note"></p>
+<h3>Clé Gemini (analyse IA)</h3>
+<ol><li>Va sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> avec ton compte Google.</li><li>Clique sur <b>Create API key</b> (gratuit), copie la clé.</li><li>Colle-la ci-dessous.</li></ol>
+<label for="gkey">Clé Gemini</label><input id="gkey" type="password" autocomplete="off" spellcheck="false">
+<label for="gmodel" style="margin-top:10px">Modèle (laisse par défaut)</label><input id="gmodel" spellcheck="false" placeholder="gemini-flash-latest">
+<p class="note">Comme la clé des cotes, elle reste uniquement sur cet appareil.</p>
 <div class="row"><button class="y" id="keySave">Enregistrer</button><button class="ghost" id="keyClose">Fermer</button></div>
 </div></dialog>
 
@@ -235,9 +243,27 @@ function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t)
 tabs.forEach(b=>b.addEventListener('click',()=>{show(b.dataset.t);history.replaceState(null,'','#'+b.dataset.t)}));
 
 /* ---------- clé API ---------- */
-function openCfg(){$('key').value=key;const c=store.get('credits',null);$('credits').textContent=c!=null?`Crédits restants ce mois : ${c}`:'';$('cfg').showModal()}
+let gkey=store.get('gkey',''),gmodel=store.get('gmodel','');
+function openCfg(){$('key').value=key;$('gkey').value=gkey;$('gmodel').value=gmodel;const c=store.get('credits',null);$('credits').textContent=c!=null?`Crédits restants ce mois : ${c}`:'';$('cfg').showModal()}
 $('cfgBtn').onclick=openCfg;$('keyClose').onclick=()=>$('cfg').close();
-$('keySave').onclick=()=>{key=$('key').value.trim();store.set('key',key);$('cfg').close();initOdds()};
+$('keySave').onclick=()=>{const old=key;key=$('key').value.trim();gkey=$('gkey').value.trim();gmodel=$('gmodel').value.trim();store.set('key',key);store.set('gkey',gkey);store.set('gmodel',gmodel);$('cfg').close();if(key!==old||!sports.length)initOdds()};
+
+/* ---------- Gemini ---------- */
+async function gemini(prompt){
+  if(!gkey){openCfg();throw new Error('Ajoute ta clé Gemini (bouton « Clé API »).')}
+  const model=gmodel||'gemini-flash-latest';
+  const call=async tools=>{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gkey},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],...(tools?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:0.3}})});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j?.error?.message||('Erreur '+r.status));e.status=r.status;throw e}return j};
+  let j,web=true;
+  try{j=await call(true)}catch(e){if(e.status===401||e.status===403&&/key/i.test(e.message))throw new Error('Clé Gemini refusée : vérifie-la.');if(e.status===404)throw new Error('Modèle Gemini introuvable : vide le champ « Modèle » ou mets-en un autre.');web=false;j=await call(false)}
+  const c=j.candidates?.[0],text=(c?.content?.parts||[]).map(p=>p.text||'').join('');
+  if(!text)throw new Error('Gemini n\'a pas répondu, réessaie.');
+  const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('Réponse illisible, réessaie.');
+  let data;try{data=JSON.parse(text.slice(a,b+1))}catch(e){throw new Error('Réponse illisible, réessaie.')}
+  const src=(c?.groundingMetadata?.groundingChunks||[]).map(g=>g.web).filter(w=>w&&/^https:\/\//.test(w.uri)).slice(0,6);
+  return {data,web,src};
+}
+const srcHtml=src=>src&&src.length?`<details><summary>Sources</summary><ul>${src.map(s=>`<li><a href="${esc(s.uri)}" target="_blank" rel="noopener">${esc(s.title||s.uri)}</a></li>`).join('')}</ul></details>`:'';
+const fiab=f=>`<span class="tag ${({faible:'r',moyenne:'a',bonne:'v'})[f]||'a'}">Fiabilité ${esc(f||'?')}</span>`;
 
 /* ---------- cotes ---------- */
 const GROUPES={'Soccer':'Football','Basketball':'Basketball','Tennis':'Tennis','Rugby Union':'Rugby','Rugby League':'Rugby à XIII','Ice Hockey':'Hockey sur glace','Handball':'Handball','American Football':'Football américain','Baseball':'Baseball','Mixed Martial Arts':'MMA','Boxing':'Boxe','Aussie Rules':'Football australien','Cricket':'Cricket','Volleyball':'Volleyball','Politics':null,'Golf':null,'Lacrosse':'Lacrosse'};
@@ -279,24 +305,36 @@ async function loadOdds(force){
   const c=store.get('odds_'+cur,null);
   if(!force&&c&&Date.now()-c.t<CACHE_MIN*60e3){events=c.d;renderMatchs(c.t);return}
   etat('Chargement des cotes Winamax…');$('go').disabled=true;
-  try{const d=await api(`/sports/${encodeURIComponent(cur)}/odds`,{bookmakers:'winamax_fr',markets:'h2h,totals',oddsFormat:'decimal',dateFormat:'iso'});events=Array.isArray(d)?d:[];const t=Date.now();store.set('odds_'+cur,{t,d:events});renderMatchs(t)}
+  try{const d=await api(`/sports/${encodeURIComponent(cur)}/odds`,{regions:'fr',markets:'h2h,totals',oddsFormat:'decimal',dateFormat:'iso'});events=Array.isArray(d)?d:[];const t=Date.now();store.set('odds_'+cur,{t,d:events});renderMatchs(t)}
   catch(e){if(c){events=c.d;renderMatchs(c.t)}etat(e instanceof TypeError?'Impossible de joindre le service de cotes (connexion ?).':e.message,true)}
   finally{$('go').disabled=false}
 }
 const NUL=/^draw$/i;
-const unit=()=>/^(soccer|icehockey|handball)/.test(cur)?' buts':' points';
+const unit=k=>/^(soccer|icehockey|handball)/.test(k||cur)?' buts':' points';
 function sortOuts(ev,mk,outs){if(mk==='h2h'){const o=x=>x.name===ev.home_team?0:NUL.test(x.name)?1:2;return [...outs].sort((a,b)=>o(a)-o(b))}return [...outs].sort((a,b)=>(a.point-b.point)||(a.name==='Over'?-1:1))}
 const fair=outs=>{const s=outs.reduce((a,o)=>a+1/o.price,0);return outs.map(o=>(1/o.price)/s)};
+function rawMarkets(bk,ev){const res=[];for(const m of bk.markets||[]){
+  if(m.key==='h2h')res.push({key:'h2h',pt:'',title:'Résultat',outs:sortOuts(ev,'h2h',m.outcomes)});
+  if(m.key==='totals')for(const p of [...new Set(m.outcomes.map(o=>o.point))]){const outs=m.outcomes.filter(o=>o.point===p);if(outs.length===2)res.push({key:'totals',pt:String(p),title:'Plus / moins de '+p+unit(ev.sport_key),outs:sortOuts(ev,'totals',outs)})}
+}return res}
+/* Score : la cote Winamax comparée au consensus des autres sites français (marges retirées) */
 function marketsOf(ev){
-  const bk=(ev.bookmakers||[]).find(b=>b.key==='winamax_fr');if(!bk)return [];const res=[];
-  for(const m of bk.markets||[]){
-    if(m.key==='h2h')res.push({key:'h2h',title:'Résultat',outs:sortOuts(ev,'h2h',m.outcomes)});
-    if(m.key==='totals')for(const p of [...new Set(m.outcomes.map(o=>o.point))])res.push({key:'totals',title:'Plus / moins de '+p+unit(),outs:sortOuts(ev,'totals',m.outcomes.filter(o=>o.point===p))});
+  if(ev._m)return ev._m;
+  const books=ev.bookmakers||[],wb=books.find(b=>b.key==='winamax_fr');if(!wb)return ev._m=[];
+  const others=books.filter(b=>b.key!=='winamax_fr').map(b=>({title:b.title,ms:rawMarkets(b,ev)}));
+  const res=rawMarkets(wb,ev);
+  for(const m of res){
+    const wf=fair(m.outs),acc=m.outs.map(()=>[]),pr=m.outs.map(()=>[]),best=m.outs.map(()=>null);
+    for(const ob of others){const om=ob.ms.find(x=>x.key===m.key&&x.pt===m.pt);if(!om||om.outs.length!==m.outs.length)continue;const f=fair(om.outs);
+      m.outs.forEach((o,i)=>{const j=om.outs.findIndex(x=>x.name===o.name);if(j<0)return;acc[i].push(f[j]);pr[i].push(om.outs[j].price);if(!best[i]||om.outs[j].price>best[i].price)best[i]={price:om.outs[j].price,title:ob.title}})}
+    m.outs=m.outs.map((o,i)=>{const n=acc[i].length,cons=n?acc[i].reduce((a,b)=>a+b,0)/n:wf[i];return {...o,cons,nb:n,best:best[i],ev:cons*o.price-1,rel:n?o.price/(pr[i].reduce((a,b)=>a+b,0)/n)-1:0}});
   }
-  return res;
+  return ev._m=res;
 }
+const scoreOf=e=>Math.round(Math.max(0,Math.min(100,50+e*100*6)));
+const evTag=e=>e>0.005?`<span class="tag v">+${f2(e*100)} %</span>`:e>-0.03?`<span class="tag a">${f2(e*100)} %</span>`:`<span class="tag r">${f2(e*100)} %</span>`;
 const label=(ev,mk,o)=>mk==='totals'?(o.name==='Over'?'Plus de ':'Moins de ')+o.point:NUL.test(o.name)?'Nul':o.name;
-const pariNom=(ev,mk,o)=>mk==='totals'?label(ev,mk,o)+unit():NUL.test(o.name)?'Match nul':o.name+' gagne';
+const pariNom=(ev,mk,o)=>mk==='totals'?label(ev,mk,o)+unit(ev.sport_key):NUL.test(o.name)?'Match nul':o.name+' gagne';
 const legKey=(ev,mk,o)=>[ev.id,mk,o.name,o.point??''].join('|');
 function renderMatchs(t){
   const L=events.filter(ev=>marketsOf(ev).length).sort((a,b)=>a.commence_time<b.commence_time?-1:1);
@@ -304,22 +342,23 @@ function renderMatchs(t){
   etat(L.length?`${L.length} match${L.length>1?'s':''} chez Winamax · cotes chargées ${ago<1?'à l\'instant':'il y a '+ago+' min'}`:'Aucun match de cette compétition avec des cotes Winamax pour le moment.');
   const days=[];for(const ev of L){const k=new Date(ev.commence_time).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});let g=days.find(x=>x.k===k);if(!g)days.push(g={k,items:[]});g.items.push(ev)}
   $('mList').innerHTML=days.map(g=>`<div class="comp">${esc(g.k)}</div><div class="mlist">${g.items.map(ev=>{const d=new Date(ev.commence_time),live=d<new Date();
-    return `<div class="mc"><div class="mh"><span>${live?'<b style="color:var(--loss)">En cours</b>':esc(d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))} · ${esc(ev.sport_title||'')}</span><button class="ghost" data-an="${esc(ev.id)}">Analyse IA</button></div><b>${esc(ev.home_team)} – ${esc(ev.away_team)}</b>${marketsOf(ev).map(m=>{const fp=fair(m.outs);return `<div class="mk">${esc(m.title)}</div><div class="odds">${m.outs.map((o,i)=>{const k=legKey(ev,m.key,o);return `<button class="odd${combi.some(l=>l.key===k)?' sel':''}" data-ev="${esc(ev.id)}" data-mk="${m.key}" data-i="${i}" data-pt="${o.point??''}" data-key="${esc(k)}"><span>${esc(label(ev,m.key,o))}</span><b>${f2(o.price)}</b><i>${Math.round(fp[i]*100)} %</i></button>`}).join('')}</div>`}).join('')}</div>`}).join('')}</div>`).join('');
+    const ms=marketsOf(ev),sc=scoreOf(Math.max(...ms.flatMap(m=>m.outs.map(o=>o.rel))));
+    return `<div class="mc"><div class="mh"><span>${live?'<b style="color:var(--loss)">En cours</b>':esc(d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))} · ${esc(ev.sport_title||'')}</span><button class="ghost" data-an="${esc(ev.id)}">Analyse IA</button></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:2px"><b>${esc(ev.home_team)} – ${esc(ev.away_team)}</b><span class="tag ${sc>=62?'v':sc>=50?'a':''}" title="Score : 50 = Winamax comme les autres sites, plus haut = Winamax paie plus">Score ${sc}</span></div>${ms.map(m=>`<div class="mk">${esc(m.title)}</div><div class="odds">${m.outs.map((o,i)=>{const k=legKey(ev,m.key,o);return `<button class="odd${combi.some(l=>l.key===k)?' sel':''}" data-ev="${esc(ev.id)}" data-mk="${m.key}" data-i="${i}" data-pt="${o.point??''}" data-key="${esc(k)}"><span>${esc(label(ev,m.key,o))}</span><b>${f2(o.price)}</b><i>${Math.round(o.cons*100)} %${o.ev>0.005?` · <b style="font-size:11px;color:var(--win)">+${Math.round(o.ev*100)}</b>`:''}</i></button>`}).join('')}</div>`).join('')}</div>`}).join('')}</div>`).join('');
 }
 $('mList').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.an){const ev=events.find(x=>x.id===b.dataset.an);if(!ev)return;await copier(`${ev.home_team} – ${ev.away_team}, ${ev.sport_title||''}, ${new Date(ev.commence_time).toLocaleDateString('fr-FR')}`);toast('Match copié : colle-le dans « Analyse d\'un match » sur Claude');window.open(CLAUDE+'#analyse','_blank','noopener');return}
+  if(b.dataset.an){const ev=events.find(x=>x.id===b.dataset.an);if(!ev)return;anEv=ev;$('aMatchTxt').value=`${ev.home_team} – ${ev.away_team}, ${ev.sport_title||''}, ${new Date(ev.commence_time).toLocaleDateString('fr-FR')}`;show('analyse');scrollTo(0,0);analyser();return}
   if(!b.dataset.key)return;
   const k=b.dataset.key;
   if(combi.some(l=>l.key===k))combi=combi.filter(l=>l.key!==k);
-  else{const ev=events.find(x=>x.id===b.dataset.ev);if(!ev)return;const m=marketsOf(ev).find(m=>m.key===b.dataset.mk&&(m.key==='h2h'||String(m.outs[0].point)===b.dataset.pt));if(!m)return;const i=+b.dataset.i,o=m.outs[i];combi.push({id:uidGen(),key:k,nom:`${ev.home_team} – ${ev.away_team} : ${pariNom(ev,m.key,o)}`,p:fair(m.outs)[i]*100,c:o.price,ev:ev.id})}
+  else{const ev=events.find(x=>x.id===b.dataset.ev);if(!ev)return;const m=marketsOf(ev).find(m=>m.key===b.dataset.mk&&(m.key==='h2h'||m.pt===b.dataset.pt));if(!m)return;const i=+b.dataset.i,o=m.outs[i];combi.push({id:uidGen(),key:k,nom:`${ev.home_team} – ${ev.away_team} : ${pariNom(ev,m.key,o)}`,p:o.cons*100,c:o.price,ev:ev.id})}
   saveCombi();renderCombi();
 };
 
 /* ---------- combiné ---------- */
 const kelly=(p,o)=>Math.max(0,(p*o-1)/(o-1));
 function renderCombi(){
-  $('nbCombi').textContent=combi.length?'('+combi.length+')':'';
+  renderCbIA();$('nbCombi').textContent=combi.length?'('+combi.length+')':'';
   const n=combi.length;$('slip').style.display=n?'block':'none';
   if(n){$('slipTxt').textContent=`Combiné : ${n} sélection${n>1?'s':''} · cote ${f2(combi.reduce((x,l)=>x*l.c,1))}`}
   document.querySelectorAll('.odd').forEach(b=>b.classList.toggle('sel',combi.some(l=>l.key===b.dataset.key)));
@@ -334,12 +373,101 @@ $('combiT').onclick=e=>{const d=e.target.dataset.del;if(!d)return;combi=combi.fi
 $('cbAdd').onclick=()=>{const p=num($('cbP').value),c=num($('cbC').value);if(!$('cbNom').value.trim())return alertField($('cbNom'));if($('cbP').value&&!(p>0&&p<100))return alertField($('cbP'));if(!(c>1))return alertField($('cbC'));const id=uidGen();combi.push({id,key:id,nom:$('cbNom').value.trim(),p:p>0?p:null,c});$('cbNom').value=$('cbP').value=$('cbC').value='';saveCombi();renderCombi()};
 $('cbVide').onclick=()=>{combi=[];saveCombi();renderCombi()};
 $('slipGo').onclick=()=>{show('combi');scrollTo(0,0)};
-$('cbIA').onclick=async()=>{if(!combi.length)return toast('Ajoute d\'abord des sélections.');const C=combi.reduce((x,l)=>x*l.c,1);await copier('Combiné Winamax ('+combi.length+' sélections, cote '+f2(C)+') :\n'+combi.map((l,i)=>`${i+1}. ${l.nom} @ ${l.c}`).join('\n'));toast('Combiné copié : colle-le dans l\'onglet Combiné sur Claude');window.open(CLAUDE+'#combi','_blank','noopener')};
 $('cbSuivre').onclick=()=>{if(!combi.length)return;const mz=num($('cbMise').value);if(!(mz>=0))return alertField($('cbMise'));const C=combi.reduce((x,l)=>x*l.c,1);addBet({match:combi.length>1?'Combiné '+combi.length+' sélections':combi[0].nom.split(' : ')[0],pari:combi.map(l=>combi.length>1?l.nom:l.nom.split(' : ').slice(1).join(' : ')).join(' + '),cote:+C.toFixed(2),mise:mz});combi=[];$('cbMise').value='';saveCombi();renderCombi();show('suivi')};
 function alertField(el){el.focus();el.style.borderColor='var(--loss)';setTimeout(()=>el.style.borderColor='',1500)}
 
 /* ---------- analyse d'un match ---------- */
-$('aGo').onclick=async()=>{const t=$('aMatchTxt').value.trim();if(!t)return alertField($('aMatchTxt'));await copier(t);toast('Match copié : colle-le dans « Analyse d\'un match » sur Claude');window.open(CLAUDE+'#analyse','_blank','noopener')};
+$('cbClaude').onclick=async e=>{e.preventDefault();if(!combi.length)return toast('Ajoute d\'abord des sélections.');const C=combi.reduce((x,l)=>x*l.c,1);await copier('Combiné Winamax ('+combi.length+' sélections, cote '+f2(C)+') :\n'+combi.map((l,i)=>`${i+1}. ${l.nom} @ ${l.c}`).join('\n'));toast('Combiné copié : colle-le dans l\'onglet Combiné sur Claude');window.open(CLAUDE+'#combi','_blank','noopener')};
+let cbIA=null;
+$('cbIA').onclick=async()=>{
+  if(!combi.length)return toast('Ajoute d\'abord des sélections.');
+  const btn=$('cbIA'),sig=combi.map(l=>l.id).join(',');btn.disabled=true;$('cbEtat').textContent='L\'IA analyse chaque sélection… (30 s à 1 min)';
+  const prompt=`Tu es un analyste de paris sportifs rigoureux et honnête. Date du jour : ${today()}.
+Voici un pari combiné Winamax (sélections numérotées) :
+${combi.map((l,i)=>`${i+1}. ${l.nom} (cote ${l.c}${l.p>0?`, chance selon le marché ${Math.round(l.p)} %`:''})`).join('\n')}
+1. Pour chaque sélection, cherche les infos récentes (forme, classement, blessés, confrontations, enjeux) et estime sa probabilité réelle en %.
+2. Indique si des sélections sont liées entre elles.
+3. Donne la probabilité en % que TOUT le combiné passe.
+Sois calibré : ne gonfle jamais une probabilité, ne promets rien. Si tu manques d'infos récentes, mets fiabilite "faible".
+Réponds UNIQUEMENT avec un objet JSON valide, en français, sélections dans le même ordre :
+{"selections":[{"proba":60,"commentaire":"1 phrase"}],"correlation":"1 phrase","proba_totale":12.5,"verdict":"2 phrases honnêtes","fiabilite":"faible|moyenne|bonne"}`;
+  try{
+    const {data:r,web,src}=await gemini(prompt);
+    if(!Array.isArray(r.selections))throw new Error('Réponse incomplète, réessaie.');
+    if(combi.map(l=>l.id).join(',')!==sig)throw new Error('Le combiné a changé pendant l\'analyse, relance-la.');
+    cbIA={r,web,src,sig,ia:r.selections.map(x=>num(x?.proba))};$('cbEtat').textContent='';renderCbIA();
+  }catch(e){$('cbEtat').textContent=e instanceof TypeError?'Impossible de joindre Gemini (connexion ?).':e.message}
+  finally{btn.disabled=false}
+};
+function renderCbIA(){
+  if(!cbIA||cbIA.sig!==combi.map(l=>l.id).join(',')){$('cbIARes').innerHTML='';return}
+  const {r,web,src}=cbIA,C=combi.reduce((x,l)=>x*l.c,1),Pt=num(r.proba_totale),ev=Pt>0?(Pt/100*C-1):null;
+  $('cbIARes').innerHTML=`<div class="box ia" style="margin-top:16px">${fiab(r.fiabilite)} ${web?'':'<span class="tag r">sans recherche web : infos possiblement datées</span>'}
+  <div class="kpis" style="margin-top:10px"><div><span>Chance que ça passe (IA)</span><b>${Pt>0?f2(Pt)+' %':'?'}</b><span>${Pt>0?'environ 1 fois sur '+Math.max(1,Math.round(100/Pt)):''}</span></div><div><span>Cote juste</span><b>${Pt>0?f2(100/Pt):'?'}</b><span>cote Winamax : ${f2(C)}</span></div><div><span>Valeur selon l'IA</span><b class="${ev>0?'pos':'neg'}">${ev==null?'?':(ev>0?'+':'')+f2(ev*100)+' %'}</b></div></div>
+  <h3>Sélection par sélection</h3><ul>${combi.map((l,i)=>{const s=r.selections[i]||{},p=cbIA.ia[i];return `<li><b>${esc(l.nom)}</b> – IA ${p>0?Math.round(p)+' %':'?'}${l.p>0?` (marché ${Math.round(l.p)} %)`:''}${s.commentaire?` : <span class="mute">${esc(s.commentaire)}</span>`:''}</li>`}).join('')}</ul>
+  ${r.correlation?`<p><b>Liens entre les sélections :</b> ${esc(r.correlation)}</p>`:''}<p><b>Avis :</b> ${esc(r.verdict)}</p>${srcHtml(src)}<p class="note">L'IA peut se tromper. Un combiné perd s'il suffit d'une seule sélection ratée.</p></div>`;
+}
+
+/* ---------- analyse d'un match (Gemini) ---------- */
+let anEv=null,anRes=null;
+const MARCHES={soccer:'Résultat 1N2, Double chance, Les deux équipes marquent (oui/non), Nombre de buts plus/moins de 1.5, 2.5 et 3.5, Handicap -1/+1, Résultat à la mi-temps, Score exact (les 3 plus probables), Buteur (2 joueurs les plus probables)',basketball:'Vainqueur prolongations incluses, Handicap points (ligne principale), Total de points plus/moins (ligne principale), Vainqueur de la mi-temps',tennis:'Vainqueur du match, Vainqueur du 1er set, Nombre de sets, Score exact en sets, Nombre total de jeux plus/moins',rugbyunion:'Résultat 1N2, Handicap points, Total de points plus/moins, Écart (tranche la plus probable)',icehockey:'Résultat 1N2 temps réglementaire, Vainqueur prolongations incluses, Total de buts plus/moins 5.5',americanfootball:'Vainqueur, Handicap points, Total de points plus/moins',def:'Vainqueur ou 1N2, Handicap principal, Total plus/moins principal'};
+$('aMatchTxt').oninput=()=>{anEv=null};
+$('aGo').onclick=()=>analyser();
+async function analyser(){
+  const t=$('aMatchTxt').value.trim();if(!t)return alertField($('aMatchTxt'));
+  const sk=(anEv?.sport_key||cur||'').split('_')[0],ev=anEv;
+  const cotes=ev?marketsOf(ev).flatMap(m=>m.outs.map(o=>`${m.key==='h2h'?(NUL.test(o.name)?'Match nul':o.name+' gagne'):label(ev,m.key,o)+unit(ev.sport_key)} : cote Winamax ${o.price}`)).join('\n'):'';
+  $('aGo').disabled=true;$('aEtat').textContent='L\'IA cherche les infos et calcule… (30 s à 1 min)';
+  const prompt=`Tu es un analyste de paris sportifs rigoureux et honnête. Date du jour : ${today()}.
+Match : ${t}.
+1. Cherche les infos récentes : compétition, forme récente (5 derniers matchs), classement, confrontations directes, blessés/suspendus, domicile/extérieur, enjeux.
+2. Estime la probabilité réelle (en %) de chaque issue pour ces marchés : ${MARCHES[sk]||MARCHES.def}.
+Les probabilités d'un même marché à issues exclusives doivent faire 100 %. Sois calibré : ne gonfle jamais une probabilité, ne promets rien. Si tu ne trouves pas d'infos récentes, dis-le et mets fiabilite "faible".
+${cotes?`Cotes Winamax connues (recopie-les dans "cote" pour l'issue correspondante, sinon mets null) :\n${cotes}\n`:'Mets "cote": null partout.\n'}Réponds UNIQUEMENT avec un objet JSON valide, en français :
+{"resume":"3 phrases max","points_cles":["4 à 6 faits courts"],"absents":["joueurs absents"],"fiabilite":"faible|moyenne|bonne","marches":[{"categorie":"nom du marché","pari":"issue précise","proba":55,"cote":1.85}]}`;
+  try{
+    const {data:r,web,src}=await gemini(prompt);
+    if(!Array.isArray(r.marches))throw new Error('Réponse incomplète, réessaie.');
+    r.marches=r.marches.filter(Boolean).map(m=>({categorie:String(m.categorie||''),pari:String(m.pari||''),proba:Math.max(.5,Math.min(99.5,num(m.proba)||0)),cote:num(m.cote)>1?num(m.cote):null}));
+    anRes={r,web,src,titre:t};$('aEtat').textContent='';renderAnalyse();
+  }catch(e){$('aEtat').textContent=e instanceof TypeError?'Impossible de joindre Gemini (connexion ?).':e.message}
+  finally{$('aGo').disabled=false}
+}
+function valTag(p,o){if(!(o>1))return '<span class="mute">entre la cote</span>';const e=p/100*o-1;return evTag(e)}
+function renderAnalyse(){
+  if(!anRes){$('aRes').innerHTML='';return}
+  const {r,web,src,titre}=anRes;
+  $('aRes').innerHTML=`<h3>${esc(titre)}</h3><p style="margin:0">${fiab(r.fiabilite)} ${web?'':'<span class="tag r">sans recherche web : infos possiblement datées</span>'}</p>
+  <div class="grid" style="margin-top:12px"><div class="box"><b>Résumé</b><p style="margin:6px 0">${esc(r.resume)}</p>${(r.absents||[]).length?`<p style="margin:0"><b>Absents :</b> ${esc(r.absents.join(', '))}</p>`:''}</div><div class="box"><b>Points clés</b><ul>${(r.points_cles||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div>
+  <h3>Paris et valeur</h3><div class="scroll"><table class="stack"><thead><tr><th>Pari</th><th>Proba IA</th><th>Cote juste</th><th>Cote Winamax</th><th>Valeur</th><th>Mise conseillée</th><th></th></tr></thead><tbody>${r.marches.map((m,i)=>`<tr><td><span class="mute" style="font-size:13px">${esc(m.categorie)}</span><br><b>${esc(m.pari)}</b></td><td>${Math.round(m.proba)} %</td><td>${f2(100/m.proba)}</td><td><input data-ai="${i}" type="number" step="0.01" min="1.01" inputmode="decimal" value="${m.cote||''}" style="max-width:110px;min-height:40px;padding:8px" aria-label="Cote Winamax"></td><td class="vt">${valTag(m.proba,m.cote)}</td><td class="mz">${m.cote&&m.proba/100*m.cote>1?eur(conseil(m.proba/100,m.cote)):'—'}</td><td><button class="ghost" data-ak="${i}">+ Combiné</button></td></tr>`).join('')}</tbody></table></div>
+  ${srcHtml(src)}<p class="note">Valeur = ce que rapporte le pari en moyenne à long terme. Vert : la cote paie plus que le risque estimé par l'IA. L'IA peut se tromper : compare avec la chance du marché affichée sous les cotes.</p>`;
+}
+$('aRes').oninput=e=>{const i=e.target.dataset.ai;if(i==null)return;const m=anRes.r.marches[i],v=num(e.target.value);m.cote=v>1?v:null;const tr=e.target.closest('tr');tr.querySelector('.vt').innerHTML=valTag(m.proba,m.cote);tr.querySelector('.mz').textContent=m.cote&&m.proba/100*m.cote>1?eur(conseil(m.proba/100,m.cote)):'—'};
+$('aRes').onclick=e=>{const i=e.target.dataset.ak;if(i==null)return;const m=anRes.r.marches[i];if(!(m.cote>1))return alertField(e.target.closest('tr').querySelector('input'));const id=uidGen();combi.push({id,key:id,nom:anRes.titre.split(',')[0]+' : '+m.pari,p:m.proba,c:m.cote,ev:anEv?.id});saveCombi();renderCombi();e.target.textContent='Ajouté ✓'};
+
+/* ---------- meilleurs paris ---------- */
+function allCached(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith('slbc_odds_'))continue;const c=store.get(k.slice(5),null);if(c&&Date.now()-c.t<3*3600e3)out.push(...c.d)}}catch(e){}return out}
+function renderProps(){
+  const now=new Date(),evs=allCached().filter(ev=>new Date(ev.commence_time)>now),seen=new Set(),L=[];
+  for(const ev of evs){if(seen.has(ev.id))continue;seen.add(ev.id);for(const m of marketsOf(ev))for(const o of m.outs)if(o.nb>=2&&o.rel>0.005)L.push({ev,m,o})}
+  L.sort((a,b)=>(b.o.rel-a.o.rel)||(b.o.ev-a.o.ev));
+  $('pList').innerHTML=L.length?`<div class="mlist" style="margin-top:16px">${L.slice(0,20).map(({ev,m,o})=>{const k=legKey(ev,m.key,o),d=new Date(ev.commence_time);return `<div class="mc"><div class="mh"><span>${esc(d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))} ${esc(d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))} · ${esc(ev.sport_title||'')}</span><span class="tag ${scoreOf(o.rel)>=62?'v':'a'}">Score ${scoreOf(o.rel)}</span></div><b>${esc(ev.home_team)} – ${esc(ev.away_team)}</b><div style="font-size:18px;font-weight:600">${esc(pariNom(ev,m.key,o))}</div><div class="kpis" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div style="padding:8px"><span>Winamax</span><b style="font-size:20px;white-space:nowrap">${f2(o.price)}</b></div><div style="padding:8px"><span>Chance</span><b style="font-size:20px;white-space:nowrap">${Math.round(o.cons*100)} %</b></div><div style="padding:8px"><span>Valeur</span><b style="font-size:20px;white-space:nowrap" class="${o.ev>0?'pos':'neg'}">${o.ev>0?'+':''}${f2(o.ev*100)} %</b></div></div><p class="note" style="margin:6px 0">Winamax paie <b>${f2(o.rel*100)} % de plus</b> que la moyenne des ${o.nb} autres sites · meilleure cote ailleurs : ${o.best?esc(o.best.title)+' '+f2(o.best.price):'—'}</p><div class="row" style="margin-top:6px"><button class="ghost" data-pk="${esc(k)}" data-ev="${esc(ev.id)}" data-mk="${m.key}" data-pt="${m.pt}" data-n="${esc(o.name)}">${combi.some(l=>l.key===k)?'Dans le combiné ✓':'+ Combiné'}</button><button class="ghost" data-pa="${esc(ev.id)}">Analyse IA</button></div></div>`}).join('')}</div><p class="note">Classés par Score : là où Winamax paie le plus au-dessus des autres sites. Valeur verte = la cote dépasse même la chance réelle estimée par le marché (marges retirées) : c'est rare et c'est le vrai bon signal. Une valeur positive ne veut pas dire que le pari va passer : seulement qu'à la longue, la cote paie un peu plus que le risque.</p>`:'<p class="mute" style="margin-top:16px">Aucune cote Winamax au-dessus des autres sites dans les compétitions chargées. Lance un scan ou charge d\'autres compétitions dans l\'onglet Matchs.</p>';
+}
+$('pList').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const ev=allCached().find(x=>x.id===(b.dataset.ev||b.dataset.pa));if(!ev)return;
+  if(b.dataset.pa){anEv=ev;$('aMatchTxt').value=`${ev.home_team} – ${ev.away_team}, ${ev.sport_title||''}, ${new Date(ev.commence_time).toLocaleDateString('fr-FR')}`;show('analyse');scrollTo(0,0);analyser();return}
+  const k=b.dataset.pk;if(combi.some(l=>l.key===k)){combi=combi.filter(l=>l.key!==k)}else{const m=marketsOf(ev).find(x=>x.key===b.dataset.mk&&x.pt===b.dataset.pt),o=m&&m.outs.find(x=>x.name===b.dataset.n);if(!o)return;combi.push({id:uidGen(),key:k,nom:`${ev.home_team} – ${ev.away_team} : ${pariNom(ev,m.key,o)}`,p:o.cons*100,c:o.price,ev:ev.id})}
+  saveCombi();renderCombi();renderProps();
+};
+$('scan').onclick=async()=>{
+  if(!key)return openCfg();
+  const list=FAVS.map(f=>f[0]).filter(k=>sports.some(s=>s.key===k));
+  const todo=list.filter(k=>{const c=store.get('odds_'+k,null);return !(c&&Date.now()-c.t<CACHE_MIN*60e3)});
+  $('scan').disabled=true;
+  for(let i=0;i<todo.length;i++){$('scanEtat').textContent=`Chargement ${i+1}/${todo.length}…`;try{const d=await api(`/sports/${encodeURIComponent(todo[i])}/odds`,{regions:'fr',markets:'h2h,totals',oddsFormat:'decimal',dateFormat:'iso'});store.set('odds_'+todo[i],{t:Date.now(),d:Array.isArray(d)?d:[]})}catch(e){$('scanEtat').textContent=e.message;break}}
+  $('scan').disabled=false;if(!/Erreur|Clé|Crédits|joindre/.test($('scanEtat').textContent))$('scanEtat').textContent=`${list.length} compétitions analysées · ${todo.length*2} crédits utilisés`;renderProps();
+};
+tabs.forEach(b=>b.addEventListener('click',()=>{if(b.dataset.t==='props')renderProps()}));
 
 /* ---------- budget ---------- */
 const moisCourant=()=>today().slice(0,7);
