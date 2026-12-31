@@ -1,4 +1,4 @@
-// Robot Stock Lab v3 : alertes de prix, lignes tracées et signaux de l'IA, 24 h/24.
+// Robot Stock Lab v4 : alertes de prix, lignes tracées et signaux de l'IA, 24 h/24.
 // Lit les comptes dans Firebase (Firestore), envoie les notifications par Firebase Cloud Messaging.
 const admin = require('firebase-admin');
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SA)) });
@@ -22,7 +22,7 @@ async function bn(path) {
   }
   throw err;
 }
-const PRICES = {}, SCORES = {};
+let PRICES = {}, SCORES = {};
 async function price(s) { if (PRICES[s] === undefined) { try { PRICES[s] = +(await bn(`/ticker/price?symbol=${s}USDT`)).price; } catch (e) { PRICES[s] = null; } } return PRICES[s]; }
 
 // Score allégé, même méthode que le scanner de l'appli : flux d'ordres, tendance, carnet profond.
@@ -47,6 +47,11 @@ async function score(s) {
 
 // Les 100 cryptos les plus échangées (mêmes exclusions que le scanner de l'appli).
 const EXCL = /^(USDC|FDUSD|TUSD|USDP|DAI|BUSD|EUR|AEUR|EURI|USDE|USD1|RLUSD|PYUSD|BFUSD|XUSD|PAXG|XAUT|WBTC|WBETH|BNSOL|STETH|WSTETH|BETH)$/;
+// Actions tokenisées (GOOGLB, CRCLB, MUB…) : ce ne sont pas des cryptos. Même règle que dans l'appli.
+const isStock = s => s === 'MUB' || (/^[A-Z]{4,}B$/.test(s));
+const KEEP = 1500;            // signaux gardés dans le journal
+const REPEAT = 24 * 36e5;     // même crypto + même sens : un seul signal par 24 h
+const PEND_MAX = 20 * 6e4;    // au-delà, une attente de confirmation est périmée
 let UNIV = null;
 async function universe() {
   if (UNIV) return UNIV;
@@ -54,7 +59,7 @@ async function universe() {
     const all = await bn('/ticker/24hr'); const out = [];
     for (const x of all) {
       if (!x.symbol.endsWith('USDT')) continue; const s = x.symbol.slice(0, -4), lp = +x.lastPrice, hi = +x.highPrice, lo = +x.lowPrice;
-      if (!s || EXCL.test(s) || /USD|EUR|GBP|TRY|BRL/.test(s) || (/(UP|DOWN|BULL|BEAR)$/.test(s) && s.length > 4)) continue;
+      if (!s || EXCL.test(s) || isStock(s) || /USD|EUR|GBP|TRY|BRL/.test(s) || (/(UP|DOWN|BULL|BEAR)$/.test(s) && s.length > 4)) continue;
       if (+x.quoteVolume <= 0 || lp <= 0) continue;
       if (lp > .97 && lp < 1.03 && (Math.abs(+x.priceChangePercent) < .5 || (lo > 0 && hi / lo < 1.02))) continue;
       out.push([s, +x.quoteVolume]); PRICES[s] = lp;
@@ -69,18 +74,22 @@ async function scoreAll(list) {
   await Promise.all(Array.from({ length: 6 }, async () => { while (i < list.length) { const s = list[i++]; try { await score(s); } catch (e) { SCORES[s] = null; } } }));
 }
 
+const sideOf = g => g.side || (g.score >= 50 ? 'buy' : 'sell');
+async function pool(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) await fn(list[i++]); })); }
+
 async function runUser(doc) {
   const u = doc.data(), uid = doc.id, sref = doc.ref.collection('robot').doc('state');
   const data = u.data || {}, ra = data.ra || {}, set = data.settings || {};
   const UP = +set.up || 70, DN = +set.dn || 30;
   const alerts = ra.alerts || [], lines = ra.lines === false ? [] : (u.lines || []);
-  const watch = [...new Set([...(u.watch || []), ...(await universe())])], sigOn = ra.signals !== false;
+  const watch = [...new Set([...(u.watch || []), ...(await universe())])].filter(s => !isStock(s)), sigOn = ra.signals !== false;
   if (sigOn) await scoreAll(watch);
   const appSig = data.sig || [];
   let tokens = [...new Set(u.tokens || [])];
   const snap = await sref.get(); const st = snap.exists ? snap.data() : {};
   for (const k of ['sides', 'fired', 'pend']) st[k] = st[k] || {};
   st.sig = st.sig || []; st.welcomed = st.welcomed || [];
+  for (const k of Object.keys(st.pend)) if (Date.now() - st.pend[k].t > PEND_MAX) delete st.pend[k];
   const before = JSON.stringify([st.sides, st.fired, st.pend, st.sig, st.welcomed]);
   const app = u.app || 'https://simon07082007.github.io/stock-lab-flux/';
 
@@ -113,7 +122,7 @@ async function runUser(doc) {
     const side = r.sc >= UP ? 'buy' : r.sc <= DN ? 'sell' : null;
     if (!side) { delete st.pend[s]; continue; }
     if (!st.pend[s] || st.pend[s].side !== side) { st.pend[s] = { side, t: Date.now() }; continue; }
-    if ([...st.sig, ...appSig].find(g => g.s === s && !g.done && Date.now() - g.t < 18e5)) continue;
+    if ([...st.sig, ...appSig].some(g => g.s === s && sideOf(g) === side && Date.now() - g.t < REPEAT)) { delete st.pend[s]; continue; }
     const px = (await price(s)) || r.price;
     const pro = r.why.filter(x => x.up === (side === 'buy')).map(x => x.t), con = r.why.filter(x => x.up !== (side === 'buy')).map(x => x.t);
     st.sig.unshift({ id: `r-${s}-${Date.now()}`, t: Date.now(), s, side, score: r.sc, px, why: pro, con, src: 'robot' }); delete st.pend[s];
@@ -121,29 +130,46 @@ async function runUser(doc) {
     else extra.push(s);
   }
   if (extra.length) await notify(`${extra.length} autre${extra.length > 1 ? 's' : ''} ${extra.length > 1 ? 'signaux' : 'signal'}`, extra.join(', ') + ' · détails dans le journal', 'sig-extra');
-  // Mesure aussi le résultat 4 h et 24 h après chaque signal (30 vérifications au plus par passage)
-  let late = 0;
-  for (const g of st.sig) for (const [h, k] of [[4, 'r4'], [24, 'r24']]) {
-    if (late >= 30 || g[k] != null || !g.px || Date.now() - g.t < h * 36e5) continue; late++;
-    try { const k2 = await bn(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t + h * 36e5}&limit=1`); if (k2.length) g[k] = (+k2[0][4] / g.px - 1) * 100; else if (Date.now() - g.t > (h + 2) * 36e5) g[k] = 'x'; } catch (e) {}
-  }
+  // Résultat 1 h, 4 h et 24 h après chaque signal (6 vérifications en parallèle, 400 au plus par passage)
+  const todo = [];
   for (const g of st.sig) {
-    if (g.done || Date.now() - g.t < 36e5) continue;
-    try { const k = await bn(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t + 36e5}&limit=1`); if (k.length) { const p = +k[0][4]; Object.assign(g, { done: 1, after: p, r: (p / g.px - 1) * 100 }); g.ok = g.side === 'buy' ? g.r > 0 : g.r < 0; } } catch (e) {}
+    if (!g.px) continue; const age = Date.now() - g.t;
+    if (!g.done && age >= 36e5) todo.push([g, 1]);
+    for (const [h, k] of [[4, 'r4'], [24, 'r24']]) if (g[k] == null && age >= h * 36e5) todo.push([g, h, k]);
   }
-  st.sig = st.sig.slice(0, 300);
+  await pool(todo.slice(0, 400), 6, async ([g, h, k]) => {
+    try {
+      const x = await bn(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t + h * 36e5}&limit=1`);
+      if (!x.length) { if (k && Date.now() - g.t > (h + 2) * 36e5) g[k] = 'x'; return; }
+      const p = +x[0][4], r = (p / g.px - 1) * 100;
+      if (k) g[k] = r; else Object.assign(g, { done: 1, after: p, r, ok: g.side === 'buy' ? r > 0 : r < 0 });
+    } catch (e) {}
+  });
+  // Au-delà des 300 plus récents, on retire le texte des raisons pour que le journal reste léger
+  st.sig = st.sig.slice(0, KEEP);
+  st.sig.slice(300).forEach(g => { delete g.why; delete g.con; });
   const ids = new Set([...alerts.map(a => a.id), ...lines.map(l => l.id)]);
   for (const k of Object.keys(st.fired)) if (!ids.has(k)) delete st.fired[k];
   for (const k of Object.keys(st.sides)) if (!ids.has(k)) delete st.sides[k];
-  st.err = Object.values(PRICES).some(Boolean) || !Object.keys(PRICES).length ? admin.firestore.FieldValue.delete() : 'Binance injoignable depuis le robot';
+  if (Object.values(PRICES).some(Boolean) || !Object.keys(PRICES).length) delete st.err; else st.err = 'Binance injoignable depuis le robot';
   const changed = before !== JSON.stringify([st.sides, st.fired, st.pend, st.sig, st.welcomed]);
-  if (changed || !st.lastWrite || Date.now() - st.lastWrite > 15 * 60e3) { st.last = Date.now(); st.lastWrite = st.last; await sref.set(st, { merge: true }); }
+  if (changed || !st.lastWrite || Date.now() - st.lastWrite > 15 * 60e3) { st.last = Date.now(); st.lastWrite = st.last; await sref.set(st); } // sans fusion, sinon les attentes effacées reviendraient
+  return Object.keys(st.pend).length;
 }
 
-(async () => {
+async function pass() {
+  PRICES = {}; SCORES = {}; UNIV = null; let pend = 0;
   const users = await db.collection('users').get();
   console.log(users.size, 'compte(s)');
-  for (const d of users.docs) { try { await runUser(d); } catch (e) { console.log('Erreur compte', d.id, e.message); } }
-  console.log('Prix :', PRICES);
+  for (const d of users.docs) { try { pend += await runUser(d); } catch (e) { console.log('Erreur compte', d.id, e.message); } }
+  return pend;
+}
+
+// Deux passages à 4 minutes d'écart : GitHub ne lance le robot que quelques fois par jour,
+// la confirmation d'un signal doit donc se faire dans la même exécution.
+(async () => {
+  const pend = await pass();
+  console.log(pend, 'signal(aux) à confirmer');
+  if (pend) { await new Promise(r => setTimeout(r, +(process.env.ATTENTE_MS || 4 * 6e4))); await pass(); }
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

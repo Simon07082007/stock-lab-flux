@@ -629,6 +629,9 @@ function scoreCalc(){
 /* signaux */
 let warm=Date.now()+9e4;
 const sigBusy=new Set();
+const SIGKEEP=1500,SIGREP=24*36e5; // taille du journal ; même crypto + même sens : un seul signal par 24 h
+const sigDup=(s,side,now)=>C.sig.some(g=>g.s===s&&g.side===side&&now-g.t<SIGREP);
+for(const g of C.sig||[])if(!g.side)g.side=g.score>=50?'buy':'sell';
 let sigLate=0;
 function verifyLate(){const now=Date.now();if(demo)return;
   for(const g of C.sig){if(sigLate>=6)break;
@@ -641,12 +644,12 @@ function verifySig(){const now=Date.now();verifyLate();
     rest(`/klines?symbol=${g.s}USDT&interval=1m&startTime=${g.t+36e5}&limit=1`).then(k=>{if(!k.length)return;const p=+k[0][4];g.done=1;g.after=p;g.r=(p/g.px-1)*100;g.ok=g.side==='buy'?g.r>0:g.r<0;save();pushLater();renderSig()}).catch(()=>{}).finally(()=>sigBusy.delete(id))}
 }
 function sigCheck(){verifySig();
-  if(!price||!trendReady||Date.now()<warm)return;const now=Date.now(),open=C.sig.find(g=>g.s===C.coin&&!g.done&&now-g.t<18e5);
+  if(!price||!trendReady||Date.now()<warm)return;const now=Date.now();
   const raw=score>=C.up?'buy':score<=C.dn?'sell':null;
   if(raw){if(!sigHold||sigHold.side!==raw)sigHold={side:raw,t:now}}else sigHold=null;
   const side=sigHold&&now-sigHold.t>=6e4?sigHold.side:null;
-  if(side&&!open){{const pro=reasonsS.filter(o=>o.up===(side==='buy')).slice(0,3).map(o=>o.t),con=reasonsS.filter(o=>o.up!==(side==='buy')).slice(0,2).map(o=>o.t);
-    C.sig.unshift({id:C.coin+'-'+now,t:now,s:C.coin,side,score,px:price,why:pro,con})}C.sig=C.sig.slice(0,300);save();pushLater();
+  if(side&&!sigDup(C.coin,side,now)){{const pro=reasonsS.filter(o=>o.up===(side==='buy')).slice(0,3).map(o=>o.t),con=reasonsS.filter(o=>o.up!==(side==='buy')).slice(0,2).map(o=>o.t);
+    C.sig.unshift({id:C.coin+'-'+now,t:now,s:C.coin,side,score,px:price,why:pro,con})}C.sig=C.sig.slice(0,SIGKEEP);save();pushLater();
     notify(`${C.coin} : signal ${side==='buy'?'acheteur':'vendeur'} (score ${score}) à ${fp(price)} $ · ${reasons[0]||''}`)}
 
   renderSig();
@@ -907,7 +910,7 @@ const EXCL=/^(USDC|FDUSD|TUSD|USDP|DAI|BUSD|EUR|AEUR|EURI|USDE|USD1|RLUSD|PYUSD|
 let univT=0,scanPtr=0;
 async function loadUniverse(){if(demo||Date.now()-univT<6e5)return;
   try{const all=await rest('/ticker/24hr');const map={};
-    for(const x of all){if(!x.symbol.endsWith('USDT'))continue;const s=x.symbol.slice(0,-4);if(!s||EXCL.test(s)||/(UP|DOWN|BULL|BEAR)$/.test(s)&&s.length>4)continue;if(+x.quoteVolume<=0||+x.lastPrice<=0)continue;const lp=+x.lastPrice,hi=+x.highPrice,lo=+x.lowPrice;if(/USD|EUR|GBP|TRY|BRL/.test(s))continue;if(/^[A-Z]{4,}B$/.test(s)&&!BASE_COINS.some(c=>c.s===s))continue;if(lp>.97&&lp<1.03&&(Math.abs(+x.priceChangePercent)<.5||lo>0&&hi/lo<1.02))continue;map[s]=x}
+    for(const x of all){if(!x.symbol.endsWith('USDT'))continue;const s=x.symbol.slice(0,-4);if(!s||EXCL.test(s)||/(UP|DOWN|BULL|BEAR)$/.test(s)&&s.length>4)continue;if(+x.quoteVolume<=0||+x.lastPrice<=0)continue;const lp=+x.lastPrice,hi=+x.highPrice,lo=+x.lowPrice;if(/USD|EUR|GBP|TRY|BRL/.test(s))continue;if((s==='MUB'||/^[A-Z]{4,}B$/.test(s))&&!BASE_COINS.some(c=>c.s===s))continue;if(lp>.97&&lp<1.03&&(Math.abs(+x.priceChangePercent)<.5||lo>0&&hi/lo<1.02))continue;map[s]=x}
     for(const c of BASE_COINS)if(map[c.s])c.b=+map[c.s].lastPrice;
     const extra=Object.values(map).filter(x=>!BASE_COINS.some(c=>c.s+'USDT'===x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,Math.max(0,TARGET-BASE_COINS.length))
       .map(x=>({s:x.symbol.slice(0,-4),b:+x.lastPrice,w:Math.round(Math.min(250000,Math.max(5000,+x.quoteVolume/2000))/1000)*1000}));
@@ -930,10 +933,10 @@ function scanSig(s){const r=SC[s];if(demo||!r||r.demo||r.score==null||!r.p)retur
   if(!side){delete scanHold[s];return}
   if(!scanHold[s]||scanHold[s].side!==side){scanHold[s]={side,n:1};return}
   if(++scanHold[s].n<2)return;
-  const now=Date.now();if(C.sig.find(g=>g.s===s&&!g.done&&now-g.t<18e5))return;
+  const now=Date.now();if(sigDup(s,side,now))return;
   const L=SCTXT.filter(([k])=>Math.abs(r[k])>.1).sort((a,b)=>Math.abs(r[b[0]])-Math.abs(r[a[0]])).map(([k,u,d])=>({t:r[k]>0?u:d,up:r[k]>0}));
   const pro=L.filter(o=>o.up===(side==='buy')).map(o=>o.t),con=L.filter(o=>o.up!==(side==='buy')).map(o=>o.t);
-  C.sig.unshift({id:s+'-'+now,t:now,s,side,score:r.score,px:r.p,why:pro,con,src:'scanner'});C.sig=C.sig.slice(0,300);delete scanHold[s];save();pushLater();renderSig();
+  C.sig.unshift({id:s+'-'+now,t:now,s,side,score:r.score,px:r.p,why:pro,con,src:'scanner'});C.sig=C.sig.slice(0,SIGKEEP);delete scanHold[s];save();pushLater();renderSig();
   notify(`${s} : signal ${side==='buy'?'acheteur':'vendeur'} (score ${r.score}) à ${fp(r.p)} $ · scanner`)}
 let scanAllRows=false;
 function renderScan(){const rows=COINS.filter(c=>SC[c.s]&&!SC[c.s].extra&&COINS.includes(c)).map(c=>({s:c.s,...SC[c.s]})).sort((a,b)=>b.score-a.score);
@@ -1006,13 +1009,13 @@ function touch(sec){C.mod[sec]=Date.now();save();pushLater()}
 function pushLater(){clearTimeout(pushT);pushT=setTimeout(pushNow,2500)}
 function collectLines(){const L=[];for(const coin in C.draw)for(const d of C.draw[coin]){if(d.k!=='hline'&&d.k!=='line')continue;
   L.push({id:`${coin}-${d.k}-${(+d.p1).toPrecision(8)}-${d.t1||0}-${d.p2||0}`,s:coin,k:d.k,p1:+d.p1,t1:d.t1||0,p2:+(d.p2??d.p1),t2:d.t2||0})}return L}
-const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='side'||k==='chk'?undefined:v));
+const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='side'&&typeof v==='number'||k==='chk'?undefined:v));
 function snapData(){return clean({draw:C.draw,sig:C.sig.slice(0,300),ra:C.ra,settings:{up:C.up,dn:C.dn,wh:C.wh,ind:C.ind,ctf:C.ctf,per:C.per,cmode:C.cmode},trader:loadS(),mod:C.mod})}
 async function pushNow(){if(!uref)return;try{lastPush=Date.now();
   await uref.set({data:snapData(),lines:C.ra.lines?collectLines():[],watch:WATCH,updated:lastPush,app:location.href.split('#')[0],email:fbUser.email||''},{merge:true})}catch(e){raMsg='Synchronisation impossible : '+e.message;renderRA()}}
-function mergeSig(list,src){let ch=false;for(const g of list||[]){const id=g.id||`${g.s}-${g.t}`;const l=C.sig.find(x=>(x.id||`${x.s}-${x.t}`)===id);
-  if(!l){const n=Object.assign({},g,{id,src:g.src||src});delete n.chk;C.sig.push(n);ch=true}else{if(g.done&&!l.done){Object.assign(l,{done:1,after:g.after,r:g.r,ok:g.ok});ch=true}for(const k of['r4','r24'])if(g[k]!=null&&l[k]==null){l[k]=g[k];ch=true}}}
-  if(ch){C.sig.sort((a,b)=>b.t-a.t);C.sig=C.sig.slice(0,300)}return ch}
+function mergeSig(list,src){let ch=false;const M=new Map(C.sig.map(x=>[x.id||`${x.s}-${x.t}`,x]));for(const g of list||[]){const id=g.id||`${g.s}-${g.t}`;const l=M.get(id);
+  if(!l){const n=Object.assign({},g,{id,src:g.src||src});delete n.chk;if(!n.side)n.side=n.score>=50?'buy':'sell';C.sig.push(n);M.set(id,n);ch=true}else{if(g.done&&!l.done){Object.assign(l,{done:1,after:g.after,r:g.r,ok:g.ok});ch=true}for(const k of['r4','r24'])if(g[k]!=null&&l[k]==null){l[k]=g[k];ch=true}}}
+  if(ch){C.sig.sort((a,b)=>b.t-a.t);C.sig=C.sig.slice(0,SIGKEEP)}return ch}
 function mergeRemote(r){if(!r)return false;const M=C.mod,R=r.mod||{};let ch=false;
   if((R.draw||0)>(M.draw||0)){C.draw=r.draw||{};M.draw=R.draw;ch=true}
   if((R.ra||0)>(M.ra||0)&&r.ra){C.ra=Object.assign({alerts:[],lines:true,signals:true},r.ra);M.ra=R.ra;ch=true}
