@@ -51,7 +51,7 @@ const EXCL = /^(USDC|FDUSD|TUSD|USDP|DAI|BUSD|EUR|AEUR|EURI|USDE|USD1|RLUSD|PYUS
 const isStock = s => s === 'MUB' || (/^[A-Z]{4,}B$/.test(s));
 const KEEP = 1500;            // signaux gardés dans le journal
 const REPEAT = 24 * 36e5;     // même crypto + même sens : un seul signal par 24 h
-const PEND_MAX = 20 * 6e4;    // au-delà, une attente de confirmation est périmée
+const PEND_MAX = 25 * 6e4;    // au-delà, une attente de confirmation est périmée
 let UNIV = null;
 async function universe() {
   if (UNIV) return UNIV;
@@ -89,6 +89,7 @@ async function runUser(doc) {
   const snap = await sref.get(); const st = snap.exists ? snap.data() : {};
   for (const k of ['sides', 'fired', 'pend']) st[k] = st[k] || {};
   st.sig = st.sig || []; st.welcomed = st.welcomed || [];
+  const recent = Date.now() - (st.lastWrite || 0) < 20 * 6e4; // lancé régulièrement : le passage suivant confirmera
   for (const k of Object.keys(st.pend)) if (Date.now() - st.pend[k].t > PEND_MAX) delete st.pend[k];
   const before = JSON.stringify([st.sides, st.fired, st.pend, st.sig, st.welcomed]);
   const app = u.app || 'https://simon07082007.github.io/stock-lab-flux/';
@@ -154,7 +155,7 @@ async function runUser(doc) {
   if (Object.values(PRICES).some(Boolean) || !Object.keys(PRICES).length) delete st.err; else st.err = 'Binance injoignable depuis le robot';
   const changed = before !== JSON.stringify([st.sides, st.fired, st.pend, st.sig, st.welcomed]);
   if (changed || !st.lastWrite || Date.now() - st.lastWrite > 15 * 60e3) { st.last = Date.now(); st.lastWrite = st.last; await sref.set(st); } // sans fusion, sinon les attentes effacées reviendraient
-  return Object.keys(st.pend).length;
+  return recent ? 0 : Object.keys(st.pend).length;
 }
 
 async function pass() {
@@ -165,8 +166,8 @@ async function pass() {
   return pend;
 }
 
-// Deux passages à 4 minutes d'écart : GitHub ne lance le robot que quelques fois par jour,
-// la confirmation d'un signal doit donc se faire dans la même exécution.
+// Si le robot n'a pas tourné depuis plus de 20 minutes, il fait deux passages à 4 minutes d'écart
+// pour confirmer les signaux. S'il est lancé régulièrement (toutes les 15 min), un seul passage suffit.
 (async () => {
   const pend = await pass();
   console.log(pend, 'signal(aux) à confirmer');
